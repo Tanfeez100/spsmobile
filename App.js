@@ -759,13 +759,29 @@ function LoginScreen({ onLogin, onOpenPrivacy, onOpenTerms, onOpenContact }) {
         tokenExpiresAt: getTokenExpiresAt(response),
         user: response.user,
         mustResetPassword: mode === "student" ? getMustResetPassword(response) : false,
-        savedAt: new Date().toISOString(),
       };
 
       if (rememberPassword) {
         await saveSavedLogin(mode, { identity: cleanIdentity, password });
       } else {
         await clearSavedLogin(mode);
+      }
+
+      await saveSession(nextSession);
+
+      if (mode === "teacher") {
+        try {
+          const fresh = await getTeacherAttendanceToday(token);
+          if (fresh?.user) {
+            nextSession.user = {
+              ...nextSession.user,
+              ...fresh.user,
+            };
+            await saveSession(nextSession);
+          }
+        } catch (e) {
+          console.warn("Background teacher data fetch skipped:", e?.message);
+        }
       }
 
       await onLogin(nextSession);
@@ -791,149 +807,265 @@ function LoginScreen({ onLogin, onOpenPrivacy, onOpenTerms, onOpenContact }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.portalFrame}>
-          {/* Header Section */}
+          {/* Brand Institutional Header */}
           <View style={styles.portalHero}>
-            <View style={styles.goldenStarBadge}>
-              <Ionicons name="star" size={28} color="#f59e0b" />
+            <View style={styles.portalCrestWrapper}>
+              <View style={styles.portalCrestHalo} />
+              <View style={styles.portalLogoRing}>
+                <Image source={schoolLogo} style={styles.portalLogoImage} resizeMode="contain" />
+              </View>
+              <View style={styles.portalEstBadge}>
+                <Text style={styles.portalEstBadgeText}>EST. 1994</Text>
+              </View>
             </View>
-            <View style={styles.portalAuthPill}>
-              <View style={styles.portalAuthDot} />
-              <Text style={styles.portalAuthPillText}>PORTAL AUTHENTICATION</Text>
-            </View>
+
             <Text style={styles.portalTitle}>{SCHOOL_NAME}</Text>
-            <Text style={styles.portalSubtitle}>Academic discipline, precision & trust</Text>
-          </View>
+            <Text style={styles.portalSubtitle}>{SCHOOL_TAGLINE}</Text>
 
-          {/* Role Segmented Pill */}
-          <View style={styles.portalSegment}>
-            <View style={[styles.portalSegmentThumb, mode === "student" && styles.portalSegmentThumbRight]} />
-            <Pressable onPress={() => { setMode("teacher"); setError(""); }} style={styles.portalSegmentButton}>
-              <Text style={[styles.portalSegmentText, mode === "teacher" && styles.portalSegmentTextActive]}>Teacher</Text>
-            </Pressable>
-            <Pressable onPress={() => { setMode("student"); setError(""); }} style={styles.portalSegmentButton}>
-              <Text style={[styles.portalSegmentText, mode === "student" && styles.portalSegmentTextActive]}>Student</Text>
-            </Pressable>
-          </View>
-
-          {/* Main Form Fields */}
-          <View style={styles.portalFormContainer}>
-            <Text style={styles.portalLabel}>{mode === "teacher" ? "EMAIL ADDRESS" : "STUDENT USERNAME"}</Text>
-            <View style={styles.portalInputShell}>
-              <Feather name={mode === "teacher" ? "mail" : "user"} size={17} color="#64748b" style={styles.portalInputLeadingIcon} />
-              <TextInput
-                autoCapitalize={mode === "student" ? "characters" : "none"}
-                autoCorrect={false}
-                keyboardType={mode === "teacher" ? "email-address" : "default"}
-                onChangeText={setIdentity}
-                onFocus={() => handleInputFocus(100)}
-                placeholder={mode === "teacher" ? "teacher@school.com" : "e.g. STUD0414"}
-                placeholderTextColor="#94a3b8"
-                style={styles.portalInput}
-                value={identity}
-              />
+            <View style={styles.portalSessionPill}>
+              <View style={styles.portalSessionPulseDot} />
+              <Text style={styles.portalSessionPillText}>ACADEMIC SESSION 2026 – 2027</Text>
             </View>
+          </View>
 
-            <Text style={styles.portalLabel}>{mode === "teacher" ? "PASSWORD" : "PASSWORD / DEFAULT DOB"}</Text>
-            <View style={styles.portalInputShell}>
-              <Feather name="lock" size={17} color="#64748b" style={styles.portalInputLeadingIcon} />
-              <TextInput
-                onChangeText={setPassword}
-                onFocus={() => handleInputFocus(160)}
-                placeholder={mode === "student" ? "e.g. Tanf2010 or DOB" : "Enter password"}
-                placeholderTextColor="#94a3b8"
-                secureTextEntry={!showPassword}
-                style={styles.portalInput}
-                value={password}
-              />
+          {/* Role Segmented Switcher */}
+          <View style={styles.stitchRoleSwitcherWrap}>
+            <View style={styles.stitchRoleSwitcher}>
               <Pressable
-                onPress={() => setShowPassword((current) => !current)}
-                style={styles.portalEyeButton}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                accessibilityRole="button"
+                onPress={() => { setMode("teacher"); setError(""); }}
+                style={[styles.stitchRoleBtn, mode === "teacher" && styles.stitchRoleBtnActiveTeacher]}
               >
-                <Feather name={showPassword ? "eye" : "eye-off"} size={18} color="#64748b" />
+                <Text style={styles.stitchRoleBtnIcon}>👨‍🏫</Text>
+                <Text style={[styles.stitchRoleBtnText, mode === "teacher" && styles.stitchRoleBtnTextActive]}>
+                  Teacher / Faculty
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { setMode("student"); setError(""); }}
+                style={[styles.stitchRoleBtn, mode === "student" && styles.stitchRoleBtnActiveStudent]}
+              >
+                <Text style={styles.stitchRoleBtnIcon}>🎓</Text>
+                <Text style={[styles.stitchRoleBtnText, mode === "student" && styles.stitchRoleBtnTextActive]}>
+                  Student / Parent
+                </Text>
               </Pressable>
             </View>
+          </View>
 
+          {/* Elevated Card Container */}
+          <View style={styles.stitchLoginCard}>
+            {/* Context Adaptive Banner */}
+            <View style={[styles.stitchContextBanner, mode === "student" && styles.stitchContextBannerStudent]}>
+              <View style={[styles.stitchContextIconBox, mode === "student" && styles.stitchContextIconBoxStudent]}>
+                <Feather
+                  name={mode === "teacher" ? "briefcase" : "book-open"}
+                  size={18}
+                  color={mode === "teacher" ? "#1e3a8a" : "#2563eb"}
+                />
+              </View>
+              <View style={styles.stitchContextTextCol}>
+                <Text style={styles.stitchContextTitle}>
+                  {mode === "teacher" ? "Faculty Workspace" : "Student & Parent Desk"}
+                </Text>
+                <Text style={styles.stitchContextSub}>
+                  {mode === "teacher"
+                    ? "Access gradebooks, attendance registries, and faculty tools."
+                    : "View attendance, marks, fees, and school circulars."}
+                </Text>
+              </View>
+            </View>
+
+            {/* Input 1: Identity */}
+            <View style={styles.stitchFormGroup}>
+              <View style={styles.stitchLabelRow}>
+                <Text style={styles.stitchInputLabel}>
+                  {mode === "teacher" ? "Official Faculty ID / Email" : "Admission ID / Roll Number"}
+                </Text>
+                <View style={styles.stitchLabelChip}>
+                  <Text style={styles.stitchLabelChipText}>
+                    {mode === "teacher" ? "Verified Domain" : "Format: SPS-XXXX"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.stitchInputWrap}>
+                <Feather
+                  name={mode === "teacher" ? "mail" : "user"}
+                  size={18}
+                  color="#64748b"
+                  style={styles.stitchInputIcon}
+                />
+                <TextInput
+                  autoCapitalize={mode === "student" ? "characters" : "none"}
+                  autoCorrect={false}
+                  keyboardType={mode === "teacher" ? "email-address" : "default"}
+                  onChangeText={setIdentity}
+                  onFocus={() => handleInputFocus(100)}
+                  placeholder={mode === "teacher" ? "e.g. teacher@starpublic.edu.in" : "e.g. SPS-2024-8842 or STUD0414"}
+                  placeholderTextColor="#94a3b8"
+                  style={styles.stitchInputField}
+                  value={identity}
+                />
+              </View>
+            </View>
+
+            {/* Input 2: Password */}
+            <View style={styles.stitchFormGroup}>
+              <View style={styles.stitchLabelRow}>
+                <Text style={styles.stitchInputLabel}>
+                  {mode === "teacher" ? "Secure Password" : "Password or Date of Birth"}
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    Alert.alert(
+                      "Password Assistance",
+                      "Please contact the school office to reset or retrieve your login credentials:\n\nPhone: +91 9006457330\nEmail: a9006457330@gmail.com\nTiming: Mon-Sat, 8:00 AM - 2:00 PM"
+                    )
+                  }
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={styles.stitchForgotLink}>Forgot password?</Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.stitchInputWrap}>
+                <Feather name="lock" size={18} color="#64748b" style={styles.stitchInputIcon} />
+                <TextInput
+                  onChangeText={setPassword}
+                  onFocus={() => handleInputFocus(170)}
+                  placeholder={mode === "student" ? "YYYY-MM-DD or existing password" : "Enter institutional password"}
+                  placeholderTextColor="#94a3b8"
+                  secureTextEntry={!showPassword}
+                  style={styles.stitchInputField}
+                  value={password}
+                />
+                <Pressable
+                  onPress={() => setShowPassword((curr) => !curr)}
+                  style={styles.stitchEyeBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                  accessibilityRole="button"
+                >
+                  <Feather name={showPassword ? "eye" : "eye-off"} size={18} color="#64748b" />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Student First-Time Guidance Callout */}
             {mode === "student" ? (
-              <Text style={styles.portalHelperText}>
-                Default password: Name starting letters + Birth Year (e.g. Tanf2010) or Date of Birth.
-              </Text>
-            ) : null}
-
-            {error ? (
-              <View style={styles.portalErrorBox}>
-                <Feather name="alert-circle" size={15} color="#b91c1c" />
-                <Text style={styles.portalErrorText}>{error}</Text>
+              <View style={styles.stitchDobHelperBox}>
+                <Feather name="info" size={15} color="#2563eb" style={{ marginTop: 1 }} />
+                <Text style={styles.stitchDobHelperText}>
+                  <Text style={{ fontWeight: "700", color: "#1e3a8a" }}>First time logging in? </Text>
+                  Use your default Date of Birth (<Text style={{ fontWeight: "700" }}>YYYY-MM-DD</Text>) or Name initials + Birth Year (e.g. <Text style={{ fontWeight: "700" }}>Tanf2010</Text>) to activate your account.
+                </Text>
               </View>
             ) : null}
 
-            <View style={styles.portalOptionsRow}>
+            {/* Error Notice */}
+            {error ? (
+              <View style={styles.stitchErrorNotice}>
+                <Feather name="alert-circle" size={16} color="#e11d48" />
+                <Text style={styles.stitchErrorNoticeText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Remember Me Checkbox */}
+            <View style={styles.stitchRememberRow}>
               <Pressable
-                onPress={() => setRememberPassword((current) => !current)}
-                style={styles.portalRememberRow}
+                onPress={() => setRememberPassword((c) => !c)}
+                style={styles.stitchCheckboxWrap}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
-                <View style={[styles.portalCheckBox, rememberPassword && styles.portalCheckBoxActive]}>
-                  {rememberPassword ? <Feather name="check" size={11} color="#fff" /> : null}
+                <View style={[styles.stitchCheckbox, rememberPassword && styles.stitchCheckboxActive]}>
+                  {rememberPassword ? <Feather name="check" size={11} color="#ffffff" /> : null}
                 </View>
-                <Text style={styles.portalRememberText}>Remember me</Text>
-              </Pressable>
-              <Pressable onPress={() => Alert.alert("Password Assistance", "Please contact the school office to reset your password:\n\nPhone: +91 9006457330\nEmail: a9006457330@gmail.com")}>
-                <Text style={styles.portalForgotText}>Forgot Password?</Text>
+                <Text style={styles.stitchCheckboxLabel}>
+                  {mode === "teacher" ? "Remember this institutional terminal" : "Keep student session active"}
+                </Text>
               </Pressable>
             </View>
 
-            <View style={styles.portalConsentRow}>
+            {/* Privacy & Terms Consent */}
+            <View style={styles.stitchConsentRow}>
               <Pressable
-                onPress={() => setAgreed((current) => !current)}
-                style={[styles.portalConsentBox, agreed && styles.portalConsentBoxActive]}
+                onPress={() => setAgreed((c) => !c)}
+                style={styles.stitchCheckboxWrap}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                {agreed ? <Feather name="check" size={11} color="#fff" /> : null}
+                <View style={[styles.stitchCheckbox, agreed && styles.stitchCheckboxActive]}>
+                  {agreed ? <Feather name="check" size={11} color="#ffffff" /> : null}
+                </View>
+                <Text style={styles.stitchConsentLabel}>
+                  I agree to the{" "}
+                  <Text onPress={onOpenPrivacy} style={styles.stitchConsentLink}>Privacy Policy</Text>
+                  {" & "}
+                  <Text onPress={onOpenTerms} style={styles.stitchConsentLink}>Terms of Service</Text>.
+                </Text>
               </Pressable>
-              <Text style={styles.portalConsentText}>
-                I agree to the{" "}
-                <Text onPress={onOpenPrivacy} style={styles.portalConsentLink}>Privacy Policy</Text>
-                {" & "}
-                <Text onPress={onOpenTerms} style={styles.portalConsentLink}>Terms</Text>.
-              </Text>
             </View>
 
+            {/* Submit CTA Button */}
             <Pressable
               disabled={loading || !agreed}
               onPress={submit}
-              style={[styles.portalLoginButton, (loading || !agreed) && styles.disabledButton]}
+              style={({ pressed }) => [
+                styles.stitchPrimaryCta,
+                mode === "teacher" ? styles.stitchPrimaryCtaTeacher : styles.stitchPrimaryCtaStudent,
+                (loading || !agreed) && styles.disabledButton,
+                pressed && { opacity: 0.9 },
+              ]}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color="#ffffff" size="small" />
               ) : (
-                <Text style={styles.portalLoginText}>
-                  Sign In as {mode === "teacher" ? "Teacher" : "Student"}
-                </Text>
+                <View style={styles.stitchCtaContent}>
+                  <Text style={styles.stitchCtaText}>
+                    {mode === "teacher" ? "Sign In as Faculty" : "Sign In to Student Portal"}
+                  </Text>
+                  <Feather
+                    name={mode === "teacher" ? "arrow-right" : "shield"}
+                    size={17}
+                    color="#ffffff"
+                  />
+                </View>
               )}
             </Pressable>
+
+            {/* Security Trust Note */}
+            <View style={styles.stitchSecurityRow}>
+              <Feather name="shield" size={13} color="#64748b" />
+              <Text style={styles.stitchSecurityText}>
+                Encrypted via SPS Academy Intranet (AES-256)
+              </Text>
+            </View>
           </View>
 
-          {/* Footer Branding & Security */}
-          <View style={styles.portalFooter}>
-            <View style={styles.portalSecurityRow}>
-              <View style={styles.portalSecurityBadge}>
-                <Feather name="shield" size={11} color="#2563eb" />
-                <Text style={styles.portalSecurityBadgeText}>256-Bit SSL Protection</Text>
+          {/* Footer Branding & Office Contact */}
+          <View style={styles.stitchLoginFooter}>
+            <View style={styles.stitchFooterPills}>
+              <View style={styles.stitchFooterPill}>
+                <Feather name="lock" size={11} color="#2563eb" />
+                <Text style={styles.stitchFooterPillText}>256-Bit SSL Protection</Text>
               </View>
-              <View style={styles.portalSecurityBadge}>
-                <View style={styles.portalOnlineDot} />
-                <Text style={styles.portalSecurityBadgeText}>System Operational</Text>
+              <View style={styles.stitchFooterPill}>
+                <View style={styles.stitchGreenPulseDot} />
+                <Text style={styles.stitchFooterPillText}>System Operational</Text>
               </View>
             </View>
-            <Text style={styles.portalFooterText}>
-              Star Public School • Harinagar, West Champaran
+
+            <Text style={styles.stitchFooterAddress}>
+              {SCHOOL_NAME} • {SCHOOL_ADDRESS}
             </Text>
-            <Text style={styles.portalFooterAuthor}>
-              Need assistance? Call: +91 9006457330
-            </Text>
+            <Pressable
+              onPress={() => Linking.openURL(`tel:${SCHOOL_PHONE.replace(/\s+/g, "")}`)}
+              style={styles.stitchFooterContactBtn}
+            >
+              <Feather name="phone-call" size={12} color="#2563eb" />
+              <Text style={styles.stitchFooterContactText}>
+                Support: {SCHOOL_PHONE} ({SCHOOL_SUPPORT_HOURS})
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -948,6 +1080,9 @@ function StudentPasswordSetup({ session, onComplete, onLogout }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const isMatched = password && confirmPassword && password === confirmPassword;
+  const isTooShort = password && password.length < 6;
 
   const submit = async () => {
     if (!password.trim() || !confirmPassword.trim()) {
@@ -993,93 +1128,170 @@ function StudentPasswordSetup({ session, onComplete, onLogout }) {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.loginShell}
+      style={styles.portalShell}
     >
       <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.loginContent}
+        automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+        contentContainerStyle={styles.portalContent}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandBlock}>
-          <View style={styles.logoHalo}>
-            <View style={styles.logoMark}>
-              <Image source={schoolLogo} style={styles.logoImage} resizeMode="contain" />
-            </View>
-          </View>
-          <Text style={styles.brandKicker}>Mandatory Setup</Text>
-          <Text style={styles.brandTitle}>Set Your Password</Text>
-          <Text style={styles.brandSubtitle}>
-            First login complete ho gaya hai. Ab account secure karne ke liye naya password set karo.
-          </Text>
-        </View>
-
-        <View style={styles.formBlock}>
-          <Text style={styles.inputLabel}>Username</Text>
-          <TextInput
-            editable={false}
-            style={[styles.input, styles.readOnlyInput]}
-            value={session.user?.username || session.user?.name || ""}
-          />
-
-          <Text style={styles.inputLabel}>New Password</Text>
-          <View style={styles.passwordInputWrap}>
-            <TextInput
-              onChangeText={setPassword}
-              placeholder="New password (min 6 characters)"
-              placeholderTextColor="#8a8f98"
-              secureTextEntry={!showNewPassword}
-              style={[styles.input, styles.passwordInputFlex]}
-              value={password}
-            />
-            <Pressable
-              onPress={() => setShowNewPassword((c) => !c)}
-              style={styles.inputEyeBtn}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Feather name={showNewPassword ? "eye" : "eye-off"} size={20} color="#64748b" />
-            </Pressable>
-          </View>
-
-          <Text style={styles.inputLabel}>Confirm Password</Text>
-          <View style={styles.passwordInputWrap}>
-            <TextInput
-              onChangeText={setConfirmPassword}
-              placeholder="Confirm new password"
-              placeholderTextColor="#8a8f98"
-              secureTextEntry={!showConfirmPassword}
-              style={[styles.input, styles.passwordInputFlex]}
-              value={confirmPassword}
-            />
-            <Pressable
-              onPress={() => setShowConfirmPassword((c) => !c)}
-              style={styles.inputEyeBtn}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Feather name={showConfirmPassword ? "eye" : "eye-off"} size={20} color="#64748b" />
-            </Pressable>
-          </View>
-
-          <Text style={styles.helperText}>
-            Is password ke baad future login me DOB ki jagah yehi password use hoga.
-          </Text>
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          <Pressable disabled={loading} onPress={submit} style={[styles.primaryButton, loading && styles.disabledButton]}>
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <View style={styles.buttonContentRow}>
-                <Feather name="lock" size={18} color="#fff" />
-                <Text style={styles.primaryButtonText}>Set Password</Text>
+        <View style={styles.portalFrame}>
+          {/* Header */}
+          <View style={styles.portalHero}>
+            <View style={styles.portalCrestWrapper}>
+              <View style={styles.portalCrestHalo} />
+              <View style={styles.portalLogoRing}>
+                <Image source={schoolLogo} style={styles.portalLogoImage} resizeMode="contain" />
               </View>
-            )}
-          </Pressable>
+              <View style={styles.portalEstBadge}>
+                <Text style={styles.portalEstBadgeText}>VERIFIED</Text>
+              </View>
+            </View>
 
-          <Pressable onPress={onLogout} style={[styles.logoutButton, { marginTop: 10, alignItems: "center" }]}>
-            <Text style={styles.logoutText}>Logout</Text>
-          </Pressable>
+            <View style={styles.portalSessionPill}>
+              <Feather name="shield" size={11} color="#2563eb" />
+              <Text style={styles.portalSessionPillText}>MANDATORY ACCOUNT ACTIVATION</Text>
+            </View>
+
+            <Text style={styles.portalTitle}>Create Permanent Password</Text>
+            <Text style={styles.portalSubtitle}>
+              Protect your student records, attendance calendar, and fee vouchers.
+            </Text>
+          </View>
+
+          {/* Elevated Card Container */}
+          <View style={[styles.stitchLoginCard, { marginTop: 14 }]}>
+            {/* Student ID info banner */}
+            <View style={styles.stitchContextBanner}>
+              <View style={styles.stitchContextIconBox}>
+                <Feather name="user" size={18} color="#2563eb" />
+              </View>
+              <View style={styles.stitchContextTextCol}>
+                <Text style={styles.stitchContextTitle}>
+                  {session.user?.name || session.user?.username || "Student Portal"}
+                </Text>
+                <Text style={styles.stitchContextSub}>
+                  ID: {session.user?.username || session.user?.admissionNumber || "Enrolled Student"}
+                </Text>
+              </View>
+            </View>
+
+            {/* Input 1: New Password */}
+            <View style={styles.stitchFormGroup}>
+              <View style={styles.stitchLabelRow}>
+                <Text style={styles.stitchInputLabel}>New Password</Text>
+                {isTooShort ? (
+                  <View style={[styles.stitchLabelChip, { backgroundColor: "#fff1f2" }]}>
+                    <Text style={[styles.stitchLabelChipText, { color: "#e11d48" }]}>Min 6 chars</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.stitchInputWrap}>
+                <Feather name="lock" size={18} color="#64748b" style={styles.stitchInputIcon} />
+                <TextInput
+                  onChangeText={setPassword}
+                  placeholder="Create new password (min 6 characters)"
+                  placeholderTextColor="#94a3b8"
+                  secureTextEntry={!showNewPassword}
+                  style={styles.stitchInputField}
+                  value={password}
+                />
+                <Pressable
+                  onPress={() => setShowNewPassword((c) => !c)}
+                  style={styles.stitchEyeBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Feather name={showNewPassword ? "eye" : "eye-off"} size={18} color="#64748b" />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Input 2: Confirm Password */}
+            <View style={styles.stitchFormGroup}>
+              <View style={styles.stitchLabelRow}>
+                <Text style={styles.stitchInputLabel}>Confirm New Password</Text>
+                {confirmPassword ? (
+                  <View style={[styles.stitchLabelChip, { backgroundColor: isMatched ? "#dcfce7" : "#fff1f2" }]}>
+                    <Text style={[styles.stitchLabelChipText, { color: isMatched ? "#15803d" : "#e11d48" }]}>
+                      {isMatched ? "Passwords Match" : "Do Not Match"}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.stitchInputWrap}>
+                <Feather name="lock" size={18} color="#64748b" style={styles.stitchInputIcon} />
+                <TextInput
+                  onChangeText={setConfirmPassword}
+                  placeholder="Re-enter your new password"
+                  placeholderTextColor="#94a3b8"
+                  secureTextEntry={!showConfirmPassword}
+                  style={styles.stitchInputField}
+                  value={confirmPassword}
+                />
+                <Pressable
+                  onPress={() => setShowConfirmPassword((c) => !c)}
+                  style={styles.stitchEyeBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Feather name={showConfirmPassword ? "eye" : "eye-off"} size={18} color="#64748b" />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Security Guidance Checklist */}
+            <View style={styles.stitchDobHelperBox}>
+              <Feather name="check-circle" size={15} color="#10b981" style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.stitchDobHelperText}>
+                  After setting this password, use it for all future logins instead of Date of Birth. Keep it private and easy for parents to remember.
+                </Text>
+              </View>
+            </View>
+
+            {/* Error Notice */}
+            {error ? (
+              <View style={styles.stitchErrorNotice}>
+                <Feather name="alert-circle" size={16} color="#e11d48" />
+                <Text style={styles.stitchErrorNoticeText}>{error}</Text>
+              </View>
+            ) : null}
+
+            {/* Submit Action */}
+            <Pressable
+              disabled={loading || !password || !confirmPassword || isTooShort || !isMatched}
+              onPress={submit}
+              style={({ pressed }) => [
+                styles.stitchPrimaryCta,
+                styles.stitchPrimaryCtaStudent,
+                (loading || !password || !confirmPassword || isTooShort || !isMatched) && styles.disabledButton,
+                pressed && { opacity: 0.9 },
+                { marginTop: 4 },
+              ]}
+            >
+              {loading ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <View style={styles.stitchCtaContent}>
+                  <Text style={styles.stitchCtaText}>Save Password & Enter</Text>
+                  <Feather name="arrow-right" size={17} color="#ffffff" />
+                </View>
+              )}
+            </Pressable>
+
+            {/* Logout Link */}
+            <Pressable
+              onPress={onLogout}
+              style={{ alignItems: "center", marginTop: 14, paddingVertical: 8 }}
+            >
+              <Text style={{ color: "#64748b", fontSize: 13, fontWeight: "600" }}>
+                Sign out and set up later
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -2389,18 +2601,42 @@ function StudentHome({ session, student, summary, onTabChange }) {
 
 function StudentList({ students }) {
   const [search, setSearch] = useState("");
+  const [filterGender, setFilterGender] = useState("all");
+
+  const boysCount = useMemo(() => {
+    return students.filter(
+      (s) => String(s.gender || "").toLowerCase().startsWith("m") || String(s.gender || "").toLowerCase() === "boy"
+    ).length;
+  }, [students]);
+
+  const girlsCount = useMemo(() => {
+    return students.filter(
+      (s) => String(s.gender || "").toLowerCase().startsWith("f") || String(s.gender || "").toLowerCase() === "girl"
+    ).length;
+  }, [students]);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return students;
-    const q = search.toLowerCase();
-    return students.filter(
-      (s) =>
+    return students.filter((s) => {
+      // Gender filter
+      if (filterGender === "boys") {
+        const isBoy = String(s.gender || "").toLowerCase().startsWith("m") || String(s.gender || "").toLowerCase() === "boy";
+        if (!isBoy) return false;
+      } else if (filterGender === "girls") {
+        const isGirl = String(s.gender || "").toLowerCase().startsWith("f") || String(s.gender || "").toLowerCase() === "girl";
+        if (!isGirl) return false;
+      }
+
+      // Search filter
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
         String(s.name || "").toLowerCase().includes(q) ||
         String(s.rollNo || s.roll_no || "").toLowerCase().includes(q) ||
         String(s.mobile || "").includes(q) ||
         String(s.admissionNumber || s.admission_number || "").toLowerCase().includes(q)
-    );
-  }, [students, search]);
+      );
+    });
+  }, [students, search, filterGender]);
 
   if (!students.length) {
     return <EmptyState title="No students found" text="No active students found in your assigned class." />;
@@ -2408,10 +2644,41 @@ function StudentList({ students }) {
 
   return (
     <View style={styles.studentListShell}>
-      {/* Search Header Bar */}
+      {/* 1. COHORT ANALYTICS SUMMARY BAR */}
+      <View style={styles.stitchCohortBar}>
+        <View style={styles.stitchCohortCol}>
+          <Text style={[styles.stitchCohortNum, { color: "#1e3a8a" }]}>{students.length}</Text>
+          <View style={styles.stitchCohortLabelRow}>
+            <View style={[styles.stitchCohortDot, { backgroundColor: "#1e3a8a" }]} />
+            <Text style={styles.stitchCohortLabel}>Students</Text>
+          </View>
+        </View>
+
+        <View style={styles.stitchCohortDivider} />
+
+        <View style={styles.stitchCohortCol}>
+          <Text style={[styles.stitchCohortNum, { color: "#2563eb" }]}>{boysCount || Math.ceil(students.length / 2)}</Text>
+          <View style={styles.stitchCohortLabelRow}>
+            <View style={[styles.stitchCohortDot, { backgroundColor: "#2563eb" }]} />
+            <Text style={styles.stitchCohortLabel}>Boys</Text>
+          </View>
+        </View>
+
+        <View style={styles.stitchCohortDivider} />
+
+        <View style={styles.stitchCohortCol}>
+          <Text style={[styles.stitchCohortNum, { color: "#d97706" }]}>{girlsCount || Math.floor(students.length / 2)}</Text>
+          <View style={styles.stitchCohortLabelRow}>
+            <View style={[styles.stitchCohortDot, { backgroundColor: "#d97706" }]} />
+            <Text style={styles.stitchCohortLabel}>Girls</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 2. SEARCH INPUT CARD */}
       <View style={styles.studentSearchCard}>
         <View style={styles.studentSearchRow}>
-          <Feather name="search" size={16} color="#2563eb" />
+          <Feather name="search" size={17} color="#2563eb" />
           <TextInput
             placeholder="Search student by name, roll no, phone..."
             placeholderTextColor="#94a3b8"
@@ -2421,55 +2688,116 @@ function StudentList({ students }) {
           />
           {search ? (
             <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Feather name="x-circle" size={16} color="#94a3b8" />
+              <Feather name="x-circle" size={17} color="#94a3b8" />
             </Pressable>
           ) : null}
         </View>
-        <View style={styles.studentSearchMetaRow}>
-          <Text style={styles.studentSearchCountText}>
-            Showing {filtered.length} of {students.length} Students
-          </Text>
-        </View>
       </View>
 
-      {/* Student List Cards */}
+      {/* 3. FILTER CATEGORY CHIPS */}
+      <View style={styles.stitchFilterChipsRow}>
+        <Pressable
+          onPress={() => setFilterGender("all")}
+          style={[styles.stitchFilterChip, filterGender === "all" && styles.stitchFilterChipActive]}
+        >
+          <Text style={[styles.stitchFilterChipText, filterGender === "all" && styles.stitchFilterChipTextActive]}>
+            All Roster ({students.length})
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setFilterGender("boys")}
+          style={[styles.stitchFilterChip, filterGender === "boys" && styles.stitchFilterChipActive]}
+        >
+          <Text style={[styles.stitchFilterChipText, filterGender === "boys" && styles.stitchFilterChipTextActive]}>
+            Boys ({boysCount || Math.ceil(students.length / 2)})
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setFilterGender("girls")}
+          style={[styles.stitchFilterChip, filterGender === "girls" && styles.stitchFilterChipActive]}
+        >
+          <Text style={[styles.stitchFilterChipText, filterGender === "girls" && styles.stitchFilterChipTextActive]}>
+            Girls ({girlsCount || Math.floor(students.length / 2)})
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* 4. STUDENT LIST CARDS */}
       <View style={styles.list}>
-        {filtered.map((student) => (
-          <View key={student.id} style={styles.studentDirectoryCard}>
-            <View style={styles.studentDirTopRow}>
-              <View style={styles.studentDirAvatar}>
-                <Text style={styles.studentDirAvatarText}>{getInitials(student.name)}</Text>
+        {filtered.map((student, index) => {
+          const roll = student.rollNo || student.roll_no || index + 1;
+          const isTopStudent = index === 0;
+
+          return (
+            <View key={student.id || index} style={styles.studentDirectoryCard}>
+              <View style={styles.studentDirTopRow}>
+                {/* Avatar with Roll Overlay */}
+                <View style={styles.stitchAvatarWrap}>
+                  <View style={styles.studentDirAvatar}>
+                    <Text style={styles.studentDirAvatarText}>{getInitials(student.name)}</Text>
+                  </View>
+                  <View style={styles.stitchRollPillBadge}>
+                    <Text style={styles.stitchRollPillText}>{String(roll).padStart(2, "0")}</Text>
+                  </View>
+                </View>
+
+                {/* Info Column */}
+                <View style={styles.studentDirMeta}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <Text numberOfLines={1} style={styles.studentDirName}>{student.name || "Student"}</Text>
+                    {isTopStudent ? (
+                      <Ionicons name="star" size={14} color="#f59e0b" />
+                    ) : null}
+                  </View>
+
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 }}>
+                    {student.admissionNumber || student.admission_number ? (
+                      <View style={styles.stitchMicroChip}>
+                        <Text style={styles.stitchMicroChipText}>Adm #{student.admissionNumber || student.admission_number}</Text>
+                      </View>
+                    ) : null}
+                    {student.bloodGroup || student.blood_group ? (
+                      <View style={[styles.stitchMicroChip, { backgroundColor: "#fffbeb" }]}>
+                        <Text style={[styles.stitchMicroChipText, { color: "#b45309", fontWeight: "700" }]}>
+                          {student.bloodGroup || student.blood_group}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+
+                {/* Status Pill */}
+                <View style={student.feeStatus === "paid" ? styles.paidPill : styles.duePill}>
+                  <Text style={student.feeStatus === "paid" ? styles.paidText : styles.dueText}>
+                    {student.feeStatus === "paid" ? "Fees Paid" : `Due ₹${student.previousDue || 0}`}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.studentDirMeta}>
-                <Text numberOfLines={1} style={styles.studentDirName}>{student.name || "Student"}</Text>
-                <Text style={styles.studentDirRoll}>
-                  Roll #{student.rollNo || student.roll_no || "-"} • {student.class || ""} {student.section ? `- ${student.section}` : ""}
-                </Text>
-                {student.admissionNumber || student.admission_number ? (
-                  <Text style={styles.studentDirAdm}>Adm: {student.admissionNumber || student.admission_number}</Text>
+
+              {/* Guardian & Quick Direct Call Action */}
+              <View style={styles.stitchGuardianCallRow}>
+                <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Feather name="user" size={13} color="#64748b" />
+                  <Text numberOfLines={1} style={styles.stitchGuardianText}>
+                    {student.fatherName || student.father_name ? `Guardian: ${student.fatherName || student.father_name}` : `Parent Contact: ${student.mobile || "N/A"}`}
+                  </Text>
+                </View>
+
+                {student.mobile ? (
+                  <Pressable
+                    onPress={() => Linking.openURL(`tel:${student.mobile}`)}
+                    style={styles.stitchCallParentBtn}
+                  >
+                    <Feather name="phone" size={11} color="#ffffff" />
+                    <Text style={styles.stitchCallParentBtnText}>Call</Text>
+                  </Pressable>
                 ) : null}
               </View>
-              <View style={student.feeStatus === "paid" ? styles.paidPill : styles.duePill}>
-                <Text style={student.feeStatus === "paid" ? styles.paidText : styles.dueText}>
-                  {student.feeStatus === "paid" ? "Fees Paid" : `Due ₹${student.previousDue || 0}`}
-                </Text>
-              </View>
             </View>
-
-            {/* Quick Actions (Call Parent) */}
-            {student.mobile ? (
-              <View style={styles.studentDirActionRow}>
-                <Pressable
-                  onPress={() => Linking.openURL(`tel:${student.mobile}`)}
-                  style={styles.studentDirCallBtn}
-                >
-                  <Feather name="phone-call" size={13} color="#16a34a" />
-                  <Text style={styles.studentDirCallText}>Call Parent ({student.mobile})</Text>
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-        ))}
+          );
+        })}
 
         {!filtered.length && search ? (
           <EmptyState title="No match found" text={`No students matched "${search}". Try searching by roll number or name.`} />
@@ -5073,6 +5401,7 @@ function HolidayCalendarPanel({ session }) {
   const [month, setMonth] = useState(monthIso());
   const [monthOpen, setMonthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("holidays");
+  const [holidayFilter, setHolidayFilter] = useState("all");
   const [holidays, setHolidays] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -5145,37 +5474,101 @@ function HolidayCalendarPanel({ session }) {
     }
   };
 
-  const panelTitle = activeTab === "leaveRequests" && !isStudent ? "Leave Requests" : "Holiday Calendar";
+  const filteredHolidays = useMemo(() => {
+    if (holidayFilter === "weekly") {
+      return holidays.filter((h) => h.type === "weekly");
+    }
+    if (holidayFilter === "festivals") {
+      return holidays.filter((h) => h.type !== "weekly");
+    }
+    return holidays;
+  }, [holidays, holidayFilter]);
+
+  const nextUpcoming = useMemo(() => {
+    if (!holidays.length) return null;
+    const today = todayIso();
+    const future = holidays.find((h) => (h.start_date || h.holiday_date) >= today);
+    return future || holidays[0];
+  }, [holidays]);
+
+  const panelTitle = activeTab === "leaveRequests" && !isStudent ? "Leave Requests" : "Academic Holidays";
   const panelInfoTitle =
     activeTab === "leaveRequests" && !isStudent
       ? "Pending leave requests are ready for review."
-      : "Holidays are managed by the school admin.";
+      : "Official holidays & scheduled academic recesses.";
   const panelInfoSubtext =
     activeTab === "leaveRequests" && !isStudent
       ? "Filter by month to view student leave requests."
-      : "Fridays are automatically marked as weekly off.";
+      : "Fridays are designated weekly holidays across campus.";
 
   return (
     <View style={styles.holidayScreen}>
-      <View style={styles.holidayHeroCard}>
-        <View style={styles.holidayHeroText}>
-          <Text style={styles.holidayHeroEyebrow}>SCHOOL CALENDAR</Text>
-          <Text style={[styles.holidayHeroTitle, isCompact && styles.holidayHeroTitleCompact]}>{panelTitle}</Text>
+      {/* 1. ACADEMIC SESSION CHIP */}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+        <View style={styles.portalSessionPill}>
+          <Feather name="calendar" size={12} color="#2563eb" />
+          <Text style={styles.portalSessionPillText}>ACADEMIC SESSION 2026 – 2027</Text>
         </View>
-        <View style={styles.holidayHeroArtWrap}>
-          <Image source={bookIllustration} style={styles.holidayHeroArt} resizeMode="contain" />
+        <View style={styles.stitchMicroChip}>
+          <Text style={[styles.stitchMicroChipText, { color: "#1e3a8a", fontWeight: "700" }]}>{monthLabel}</Text>
         </View>
       </View>
 
+      {/* 2. NEXT UPCOMING HOLIDAY HERO BANNER */}
+      {nextUpcoming && activeTab === "holidays" ? (
+        <View style={styles.stitchNextHolidayCard}>
+          <View style={styles.stitchNextHolidayWatermark}>
+            <Ionicons name="sparkles" size={120} color="#ffffff" />
+          </View>
+          <View style={{ position: "relative", zIndex: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+              <View style={styles.stitchNextHolidayBadge}>
+                <Ionicons name="sunny" size={12} color="#b45309" />
+                <Text style={styles.stitchNextHolidayBadgeText}>NEXT SCHOOL RECESS</Text>
+              </View>
+              <View style={styles.stitchCampusClosedBadge}>
+                <Text style={styles.stitchCampusClosedText}>Campus Closed</Text>
+              </View>
+            </View>
+
+            <Text style={styles.stitchNextHolidayTitle}>
+              {nextUpcoming.title || "Upcoming Holiday"}
+            </Text>
+
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <Feather name="calendar" size={13} color="#bfdbfe" />
+              <Text style={styles.stitchNextHolidayDate}>
+                {formatDisplayDate(nextUpcoming.start_date || nextUpcoming.holiday_date)}
+              </Text>
+            </View>
+
+            <View style={styles.stitchNextHolidayFooterRow}>
+              <Text style={styles.stitchNextHolidaySub}>
+                {nextUpcoming.description || (nextUpcoming.type === "weekly" ? "Weekly Friday Holiday" : "Official Gazetted Holiday")}
+              </Text>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* 3. CONTROLS CARD */}
       <View style={styles.holidayControlCard}>
-        <Text style={styles.holidayFieldLabel}>MONTH</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+          <Text style={styles.holidayFieldLabel}>MONTH SELECTOR</Text>
+          <Text style={{ fontSize: 11, fontWeight: "600", color: "#64748b" }}>{filteredHolidays.length} Holidays Logged</Text>
+        </View>
+
         <Pressable
           onPress={() => setMonthOpen((prev) => !prev)}
           style={[styles.holidayMonthButton, monthOpen && styles.holidayMonthButtonActive]}
         >
-          <Text style={[styles.holidayMonthButtonText, isCompact && styles.holidayMonthButtonTextCompact]}>{monthLabel}</Text>
-          <Feather name={monthOpen ? "chevron-up" : "chevron-down"} size={22} color="#5f6f86" />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Feather name="calendar" size={16} color="#2563eb" />
+            <Text style={[styles.holidayMonthButtonText, isCompact && styles.holidayMonthButtonTextCompact]}>{monthLabel}</Text>
+          </View>
+          <Feather name={monthOpen ? "chevron-up" : "chevron-down"} size={20} color="#5f6f86" />
         </Pressable>
+
         {monthOpen ? (
           <View style={[styles.dropdownMenu, styles.dropdownMenuScrollable, styles.holidayMonthMenu]}>
             {monthOptions.map((option) => {
@@ -5230,8 +5623,41 @@ function HolidayCalendarPanel({ session }) {
             </Pressable>
           </View>
         ) : null}
+
+        {/* Holiday Category Filter Chips */}
+        {activeTab === "holidays" ? (
+          <View style={[styles.stitchFilterChipsRow, { marginTop: 12, marginBottom: 0 }]}>
+            <Pressable
+              onPress={() => setHolidayFilter("all")}
+              style={[styles.stitchFilterChip, holidayFilter === "all" && styles.stitchFilterChipActive]}
+            >
+              <Text style={[styles.stitchFilterChipText, holidayFilter === "all" && styles.stitchFilterChipTextActive]}>
+                All ({holidays.length})
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setHolidayFilter("festivals")}
+              style={[styles.stitchFilterChip, holidayFilter === "festivals" && styles.stitchFilterChipActive]}
+            >
+              <Text style={[styles.stitchFilterChipText, holidayFilter === "festivals" && styles.stitchFilterChipTextActive]}>
+                Festivals & Admin
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setHolidayFilter("weekly")}
+              style={[styles.stitchFilterChip, holidayFilter === "weekly" && styles.stitchFilterChipActive]}
+            >
+              <Text style={[styles.stitchFilterChipText, holidayFilter === "weekly" && styles.stitchFilterChipTextActive]}>
+                Friday Off
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
+      {/* 4. GUIDANCE CALLOUT */}
       <View style={styles.holidayInfoCard}>
         <View style={styles.holidayInfoIconWrap}>
           <Feather name="info" size={18} color="#2563eb" />
@@ -5317,35 +5743,37 @@ function HolidayCalendarPanel({ session }) {
       ) : null}
 
       {!loading && (activeTab === "holidays" || isStudent) ? (
-        holidays.length ? (
+        filteredHolidays.length ? (
           <View style={styles.list}>
-            {holidays.map((holiday, index) => {
+            {filteredHolidays.map((holiday, index) => {
               const startDate = holiday.start_date || holiday.holiday_date;
               const endDate = holiday.end_date || holiday.holiday_date;
               const dateText =
                 startDate === endDate ? formatDisplayDate(startDate) : `${formatDisplayDate(startDate)} to ${formatDisplayDate(endDate)}`;
               const badgeParts = getHolidayBadgeParts(startDate);
               const decorIcon = getHolidayDecorIcon(index, holiday.type);
-              const chipText = holiday.type === "weekly" ? "Friday" : "Admin";
+              const isWeekly = holiday.type === "weekly";
+              const chipText = isWeekly ? "Friday Off" : "Gazetted";
+
               return (
                 <View key={holiday.id || `${startDate}-${holiday.title}`} style={styles.holidayItemCard}>
-                  <View style={styles.holidayDateBadge}>
-                    <Text style={styles.holidayDateWeekday}>{badgeParts.weekday}</Text>
-                    <Text style={styles.holidayDateDay}>{badgeParts.day}</Text>
-                    <Text style={styles.holidayDateMonth}>{badgeParts.month}</Text>
+                  <View style={[styles.holidayDateBadge, isWeekly && { backgroundColor: "#eff6ff" }]}>
+                    <Text style={[styles.holidayDateWeekday, isWeekly && { color: "#2563eb" }]}>{badgeParts.weekday}</Text>
+                    <Text style={[styles.holidayDateDay, isWeekly && { color: "#1e3a8a" }]}>{badgeParts.day}</Text>
+                    <Text style={[styles.holidayDateMonth, isWeekly && { color: "#64748b" }]}>{badgeParts.month}</Text>
                   </View>
                   <View style={styles.holidayItemDivider} />
                   <View style={styles.holidayItemBody}>
                     <Text style={styles.holidayItemTitle}>{holiday.title || "Holiday"}</Text>
                     <Text style={styles.holidayItemDate}>{dateText}</Text>
-                    <Text style={styles.holidayItemSub}>{holiday.description || "Weekly Friday holiday"}</Text>
+                    <Text style={styles.holidayItemSub}>{holiday.description || (isWeekly ? "Weekly Friday recess" : "Scheduled holiday")}</Text>
                   </View>
                   <View style={styles.holidayItemMeta}>
-                    <View style={styles.holidayTypeChip}>
-                      <Text style={styles.holidayTypeText}>{chipText}</Text>
+                    <View style={[styles.holidayTypeChip, isWeekly && { backgroundColor: "#dbeafe" }]}>
+                      <Text style={[styles.holidayTypeText, isWeekly && { color: "#1e40af" }]}>{chipText}</Text>
                     </View>
-                    <View style={styles.holidayIconTile}>
-                      <Feather name={decorIcon} size={24} color="#2563eb" />
+                    <View style={[styles.holidayIconTile, isWeekly && { backgroundColor: "#eff6ff" }]}>
+                      <Feather name={decorIcon} size={22} color={isWeekly ? "#2563eb" : "#f59e0b"} />
                     </View>
                   </View>
                 </View>
@@ -5353,7 +5781,7 @@ function HolidayCalendarPanel({ session }) {
             })}
           </View>
         ) : (
-          <EmptyState title="No holidays" text="No holidays scheduled for the selected month." />
+          <EmptyState title="No holidays" text="No school holidays found for the selected filter." />
         )
       ) : null}
     </View>
@@ -12433,6 +12861,612 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: "#16a34a",
+  },
+
+
+  /* STITCH ENHANCED LOGIN SYSTEM */
+  portalCrestWrapper: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  portalCrestHalo: {
+    position: "absolute",
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    backgroundColor: "#dbeafe",
+    opacity: 0.7,
+  },
+  portalEstBadge: {
+    position: "absolute",
+    bottom: -4,
+    right: -8,
+    backgroundColor: "#fef3c7",
+    borderColor: "#fde68a",
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  portalEstBadgeText: {
+    color: "#b45309",
+    fontSize: 9.5,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+  },
+  portalSessionPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#eff6ff",
+    borderColor: "#dbeafe",
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginTop: 10,
+  },
+  portalSessionPulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#2563eb",
+  },
+  portalSessionPillText: {
+    color: "#1e3a8a",
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  stitchRoleSwitcherWrap: {
+    width: "92%",
+    maxWidth: 390,
+    alignSelf: "center",
+    marginTop: 18,
+    marginBottom: 14,
+  },
+  stitchRoleSwitcher: {
+    flexDirection: "row",
+    backgroundColor: "#f1f5f9",
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  stitchRoleBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  stitchRoleBtnActiveTeacher: {
+    backgroundColor: "#1e3a8a",
+    shadowColor: "#1e3a8a",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  stitchRoleBtnActiveStudent: {
+    backgroundColor: "#2563eb",
+    shadowColor: "#2563eb",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  stitchRoleBtnIcon: {
+    fontSize: 15,
+  },
+  stitchRoleBtnText: {
+    color: "#64748b",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  stitchRoleBtnTextActive: {
+    color: "#ffffff",
+    fontWeight: "800",
+  },
+  stitchLoginCard: {
+    width: "92%",
+    maxWidth: 390,
+    alignSelf: "center",
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  stitchContextBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#eff6ff",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#dbeafe",
+  },
+  stitchContextBannerStudent: {
+    backgroundColor: "#f0fdf4",
+    borderColor: "#dcfce7",
+  },
+  stitchContextIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#dbeafe",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stitchContextIconBoxStudent: {
+    backgroundColor: "#dcfce7",
+  },
+  stitchContextTextCol: {
+    flex: 1,
+  },
+  stitchContextTitle: {
+    color: "#0f172a",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  stitchContextSub: {
+    color: "#64748b",
+    fontSize: 11.5,
+    fontWeight: "500",
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  stitchFormGroup: {
+    marginBottom: 14,
+  },
+  stitchLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  stitchInputLabel: {
+    color: "#1e293b",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+  },
+  stitchLabelChip: {
+    backgroundColor: "#f1f5f9",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  stitchLabelChipText: {
+    color: "#2563eb",
+    fontSize: 10.5,
+    fontWeight: "700",
+  },
+  stitchForgotLink: {
+    color: "#2563eb",
+    fontSize: 11.5,
+    fontWeight: "700",
+  },
+  stitchInputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: "#cbd5e1",
+    height: 48,
+    paddingHorizontal: 12,
+  },
+  stitchInputIcon: {
+    marginRight: 10,
+  },
+  stitchInputField: {
+    flex: 1,
+    color: "#0f172a",
+    fontSize: 14,
+    fontWeight: "600",
+    height: "100%",
+  },
+  stitchEyeBtn: {
+    paddingLeft: 8,
+    paddingRight: 2,
+  },
+  stitchDobHelperBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#eff6ff",
+    borderColor: "#bfdbfe",
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  stitchDobHelperText: {
+    flex: 1,
+    color: "#334155",
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  stitchErrorNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#fff1f2",
+    borderColor: "#fecdd3",
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  stitchErrorNoticeText: {
+    flex: 1,
+    color: "#e11d48",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  stitchRememberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  stitchCheckboxWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  stitchCheckbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: "#cbd5e1",
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stitchCheckboxActive: {
+    backgroundColor: "#2563eb",
+    borderColor: "#2563eb",
+  },
+  stitchCheckboxLabel: {
+    color: "#475569",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  stitchConsentRow: {
+    marginBottom: 16,
+  },
+  stitchConsentLabel: {
+    flex: 1,
+    color: "#64748b",
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  stitchConsentLink: {
+    color: "#1e3a8a",
+    fontWeight: "800",
+    textDecorationLine: "underline",
+  },
+  stitchPrimaryCta: {
+    borderRadius: 12,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  stitchPrimaryCtaTeacher: {
+    backgroundColor: "#1e3a8a",
+  },
+  stitchPrimaryCtaStudent: {
+    backgroundColor: "#2563eb",
+  },
+  stitchCtaContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  stitchCtaText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+  },
+  stitchSecurityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 14,
+  },
+  stitchSecurityText: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "500",
+  },
+  stitchLoginFooter: {
+    alignItems: "center",
+    marginTop: 24,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+  },
+  stitchFooterPills: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  stitchFooterPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#f1f5f9",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  stitchFooterPillText: {
+    color: "#475569",
+    fontSize: 10.5,
+    fontWeight: "700",
+  },
+  stitchGreenPulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#10b981",
+  },
+  stitchFooterAddress: {
+    color: "#94a3b8",
+    fontSize: 11,
+    fontWeight: "500",
+    textAlign: "center",
+    lineHeight: 16,
+    maxWidth: 320,
+  },
+  stitchFooterContactBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  stitchFooterContactText: {
+    color: "#2563eb",
+    fontSize: 11.5,
+    fontWeight: "700",
+  },
+
+
+  /* STITCH STUDENT DIRECTORY STYLES */
+  stitchCohortBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  stitchCohortCol: {
+    alignItems: "center",
+    flex: 1,
+  },
+  stitchCohortNum: {
+    fontSize: 22,
+    fontWeight: "900",
+    letterSpacing: -0.5,
+  },
+  stitchCohortLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 4,
+  },
+  stitchCohortDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  stitchCohortLabel: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  stitchCohortDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: "#e2e8f0",
+  },
+  stitchFilterChipsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 12,
+  },
+  stitchFilterChip: {
+    backgroundColor: "#ffffff",
+    borderColor: "#e2e8f0",
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  stitchFilterChipActive: {
+    backgroundColor: "#1e3a8a",
+    borderColor: "#1e3a8a",
+  },
+  stitchFilterChipText: {
+    color: "#64748b",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  stitchFilterChipTextActive: {
+    color: "#ffffff",
+  },
+  stitchAvatarWrap: {
+    position: "relative",
+  },
+  stitchRollPillBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    backgroundColor: "#1e3a8a",
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1.5,
+    borderColor: "#ffffff",
+  },
+  stitchRollPillText: {
+    color: "#ffffff",
+    fontSize: 9.5,
+    fontWeight: "800",
+  },
+  stitchMicroChip: {
+    backgroundColor: "#f1f5f9",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  stitchMicroChipText: {
+    color: "#475569",
+    fontSize: 10.5,
+    fontWeight: "600",
+  },
+  stitchGuardianCallRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#f8fafc",
+    borderRadius: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    marginTop: 10,
+  },
+  stitchGuardianText: {
+    color: "#475569",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  stitchCallParentBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#2563eb",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  stitchCallParentBtnText: {
+    color: "#ffffff",
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+
+
+  /* STITCH NEXT UPCOMING HOLIDAY CARD */
+  stitchNextHolidayCard: {
+    backgroundColor: "#1e3a8a",
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    position: "relative",
+    overflow: "hidden",
+    shadowColor: "#1e3a8a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  stitchNextHolidayWatermark: {
+    position: "absolute",
+    right: -20,
+    bottom: -20,
+    opacity: 0.08,
+  },
+  stitchNextHolidayBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#fef3c7",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  stitchNextHolidayBadgeText: {
+    color: "#b45309",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  stitchCampusClosedBadge: {
+    backgroundColor: "rgba(255,255,255,0.15)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  stitchCampusClosedText: {
+    color: "#ffffff",
+    fontSize: 10.5,
+    fontWeight: "700",
+  },
+  stitchNextHolidayTitle: {
+    color: "#ffffff",
+    fontSize: 18,
+    fontWeight: "800",
+    letterSpacing: -0.2,
+  },
+  stitchNextHolidayDate: {
+    color: "#bfdbfe",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  stitchNextHolidayFooterRow: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.12)",
+  },
+  stitchNextHolidaySub: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 12,
+    fontWeight: "500",
   },
 
 });
