@@ -793,12 +793,15 @@ function LoginScreen({ onLogin, onOpenPrivacy, onOpenTerms, onOpenContact }) {
         <View style={styles.portalFrame}>
           {/* Header Section */}
           <View style={styles.portalHero}>
-            <View style={styles.portalLogoRing}>
-              <Image source={schoolLogo} style={styles.portalLogoImage} resizeMode="contain" />
+            <View style={styles.goldenStarBadge}>
+              <Ionicons name="star" size={28} color="#f59e0b" />
             </View>
-
+            <View style={styles.portalAuthPill}>
+              <View style={styles.portalAuthDot} />
+              <Text style={styles.portalAuthPillText}>PORTAL AUTHENTICATION</Text>
+            </View>
             <Text style={styles.portalTitle}>{SCHOOL_NAME}</Text>
-            <Text style={styles.portalSubtitle}>Faculty & Student Portal</Text>
+            <Text style={styles.portalSubtitle}>Academic discipline, precision & trust</Text>
           </View>
 
           {/* Role Segmented Pill */}
@@ -913,8 +916,18 @@ function LoginScreen({ onLogin, onOpenPrivacy, onOpenTerms, onOpenContact }) {
             </Pressable>
           </View>
 
-          {/* Footer Branding */}
+          {/* Footer Branding & Security */}
           <View style={styles.portalFooter}>
+            <View style={styles.portalSecurityRow}>
+              <View style={styles.portalSecurityBadge}>
+                <Feather name="shield" size={11} color="#2563eb" />
+                <Text style={styles.portalSecurityBadgeText}>256-Bit SSL Protection</Text>
+              </View>
+              <View style={styles.portalSecurityBadge}>
+                <View style={styles.portalOnlineDot} />
+                <Text style={styles.portalSecurityBadgeText}>System Operational</Text>
+              </View>
+            </View>
             <Text style={styles.portalFooterText}>
               Star Public School • Harinagar, West Champaran
             </Text>
@@ -2025,49 +2038,65 @@ function TeacherHome({ assignment, onOpen, records, students, session }) {
         <Text style={styles.modernSectionSubtitle}>Essential tools for classroom management</Text>
 
         <View style={styles.toolsGrid2x2}>
-          {/* Card 1: My Students */}
+          {/* Card 1: My Students (Soft Sky) */}
           <Pressable
             onPress={() => onOpen?.("students")}
-            style={({ pressed }) => [styles.modernToolCard, pressed && styles.cardPressed]}
+            style={({ pressed }) => [
+              styles.modernToolCard,
+              { backgroundColor: "#f0f9ff", borderColor: "#e0f2fe" },
+              pressed && styles.cardPressed,
+            ]}
           >
-            <View style={[styles.toolIconBox, { backgroundColor: "#eff6ff" }]}>
-              <Feather name="users" size={20} color="#2563eb" />
+            <View style={[styles.toolIconBox, { backgroundColor: "#ffffff" }]}>
+              <Feather name="users" size={20} color="#0284c7" />
             </View>
             <Text style={styles.toolTitle}>My Students</Text>
             <Text style={styles.toolDescription}>Roll numbers, names & parent phone</Text>
           </Pressable>
 
-          {/* Card 2: Enter Marks */}
+          {/* Card 2: Enter Marks (Soft Emerald) */}
           <Pressable
             onPress={() => onOpen?.("submitMarks")}
-            style={({ pressed }) => [styles.modernToolCard, pressed && styles.cardPressed]}
+            style={({ pressed }) => [
+              styles.modernToolCard,
+              { backgroundColor: "#f0fdf4", borderColor: "#dcfce7" },
+              pressed && styles.cardPressed,
+            ]}
           >
-            <View style={[styles.toolIconBox, { backgroundColor: "#eff6ff" }]}>
-              <Feather name="edit-3" size={20} color="#2563eb" />
+            <View style={[styles.toolIconBox, { backgroundColor: "#ffffff" }]}>
+              <Feather name="edit-3" size={20} color="#16a34a" />
             </View>
             <Text style={styles.toolTitle}>Enter Marks</Text>
             <Text style={styles.toolDescription}>Input test and terminal exam marks</Text>
           </Pressable>
 
-          {/* Card 3: School Holidays */}
+          {/* Card 3: School Holidays (Soft Amber) */}
           <Pressable
             onPress={() => onOpen?.("holidays")}
-            style={({ pressed }) => [styles.modernToolCard, pressed && styles.cardPressed]}
+            style={({ pressed }) => [
+              styles.modernToolCard,
+              { backgroundColor: "#fffbeb", borderColor: "#fef3c7" },
+              pressed && styles.cardPressed,
+            ]}
           >
-            <View style={[styles.toolIconBox, { backgroundColor: "#eff6ff" }]}>
-              <Feather name="calendar" size={20} color="#2563eb" />
+            <View style={[styles.toolIconBox, { backgroundColor: "#ffffff" }]}>
+              <Feather name="calendar" size={20} color="#d97706" />
             </View>
             <Text style={styles.toolTitle}>School Holidays</Text>
             <Text style={styles.toolDescription}>Upcoming breaks & holiday dates</Text>
           </Pressable>
 
-          {/* Card 4: My Attendance */}
+          {/* Card 4: My Attendance (Soft Violet) */}
           <Pressable
             onPress={() => onOpen?.("gpsHistory")}
-            style={({ pressed }) => [styles.modernToolCard, pressed && styles.cardPressed]}
+            style={({ pressed }) => [
+              styles.modernToolCard,
+              { backgroundColor: "#f5f3ff", borderColor: "#ede9fe" },
+              pressed && styles.cardPressed,
+            ]}
           >
-            <View style={[styles.toolIconBox, { backgroundColor: "#eff6ff" }]}>
-              <Feather name="clock" size={20} color="#2563eb" />
+            <View style={[styles.toolIconBox, { backgroundColor: "#ffffff" }]}>
+              <Feather name="clock" size={20} color="#7c3aed" />
             </View>
             <Text style={styles.toolTitle}>My Attendance</Text>
             <Text style={styles.toolDescription}>Monthly punch logs & work hours</Text>
@@ -6402,13 +6431,18 @@ const styles = StyleSheet.create({
   },
   profileHeroCard: {
     alignItems: "center",
-    backgroundColor: "#f8fafc",
-    borderColor: "#d9e2ec",
-    borderRadius: 20,
+    backgroundColor: "#2563eb",
+    borderColor: "#1d4ed8",
+    borderRadius: 24,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 12,
-    padding: 16,
+    gap: 14,
+    padding: 18,
+    shadowColor: "#2563eb",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
+    elevation: 4,
   },
   profileHeroAvatar: {
     alignItems: "center",
@@ -6428,21 +6462,21 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   profileHeroName: {
-    color: "#152238",
-    fontSize: 23,
+    color: "#ffffff",
+    fontSize: 22,
     fontWeight: "900",
   },
   profileHeroMeta: {
-    color: "#52606d",
-    fontSize: 13,
+    color: "#fde68a",
+    fontSize: 12.5,
     fontWeight: "800",
     marginTop: 2,
   },
   profileHeroSubMeta: {
-    color: "#6b7280",
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 4,
+    color: "#dbeafe",
+    fontSize: 11.5,
+    fontWeight: "600",
+    marginTop: 3,
   },
   profileGrid: {
     gap: 12,
@@ -8338,8 +8372,8 @@ const styles = StyleSheet.create({
   teacherProfileBanner: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     elevation: 3,
     padding: 16,
     shadowColor: "#0f172a",
@@ -8455,8 +8489,8 @@ const styles = StyleSheet.create({
   actionCardModern: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     elevation: 3,
     gap: 14,
     padding: 16,
@@ -8578,8 +8612,8 @@ const styles = StyleSheet.create({
   modernToolCard: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     elevation: 2,
     gap: 6,
     padding: 14,
@@ -8652,8 +8686,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     elevation: 2,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -8793,8 +8827,8 @@ const styles = StyleSheet.create({
   attStudentCard: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     elevation: 2,
     gap: 12,
     padding: 14,
@@ -8912,8 +8946,8 @@ const styles = StyleSheet.create({
   studentSearchCard: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     elevation: 2,
     gap: 8,
     padding: 12,
@@ -8953,8 +8987,8 @@ const styles = StyleSheet.create({
   studentDirectoryCard: {
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     elevation: 2,
     gap: 10,
     padding: 14,
@@ -9805,9 +9839,9 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   studentHeroCard: {
-    backgroundColor: "#1e3a8a",
-    borderColor: "#059669",
-    borderRadius: 22,
+    backgroundColor: "#2563eb",
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderRadius: 24,
     borderWidth: 1,
     elevation: 6,
     overflow: "hidden",
@@ -11130,8 +11164,8 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   marksHeroShell: {
-    backgroundColor: "#1e3a8a",
-    borderRadius: 20,
+    backgroundColor: "#2563eb",
+    borderRadius: 24,
     elevation: 3,
     marginBottom: 12,
     padding: 16,
@@ -12336,6 +12370,69 @@ const styles = StyleSheet.create({
     color: "#be123c",
     lineHeight: 17,
     flex: 1,
+  },
+
+  portalAuthPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: 999,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  portalAuthDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#2563eb",
+  },
+  portalAuthPillText: {
+    fontSize: 9.5,
+    fontWeight: "900",
+    color: "#2563eb",
+    letterSpacing: 0.6,
+  },
+  portalEyebrow: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    color: "#94a3b8",
+    textTransform: "uppercase",
+    marginTop: 6,
+  },
+  portalSecurityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    marginBottom: 10,
+  },
+  portalSecurityBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  portalSecurityBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#64748b",
+  },
+  portalOnlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#16a34a",
   },
 
 });
