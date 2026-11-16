@@ -2825,15 +2825,56 @@ function TeacherGpsAttendancePanel({ session }) {
   const settings = detail?.settings;
   const settingsMissing = detailLoaded && !error && !settings && !detail?.settings_error;
 
+  const isCheckedIn = Boolean(attendance?.check_in_at);
+  const isCheckedOut = Boolean(attendance?.check_out_at);
+
+  const calculateDays = (from, to) => {
+    try {
+      if (!from || !to) return "1 Day";
+      const d1 = new Date(from);
+      const d2 = new Date(to);
+      const diff = Math.round(Math.abs((d2 - d1) / (24 * 60 * 60 * 1000))) + 1;
+      return `${diff} Day${diff > 1 ? "s" : ""}`;
+    } catch {
+      return "1 Day";
+    }
+  };
+
+  const formatLeaveDates = (from, to) => {
+    try {
+      const formatSingle = (s) => {
+        if (!s) return "";
+        const parts = s.split("-");
+        if (parts.length < 3) return s;
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+      };
+      if (from === to || !to) return formatSingle(from);
+      return `${formatSingle(from)} - ${formatSingle(to)}`;
+    } catch {
+      return `${from} to ${to}`;
+    }
+  };
+
   return (
-    <View>
+    <View style={styles.stitchHistoryContainer}>
+      {/* Messages & Alerts */}
       {error ? <Notice tone="error" text={error} /> : null}
       {message ? <Notice tone="success" text={message} /> : null}
 
+      {/* Warning Alert: School campus boundary */}
       {settingsMissing ? (
-        <Notice tone="error" text="School campus location boundary has not been configured yet. Please contact the office." />
+        <View style={styles.stitchWarningBanner}>
+          <View style={styles.stitchWarningIconWrap}>
+            <Feather name="alert-triangle" size={14} color="#e11d48" />
+          </View>
+          <Text style={styles.stitchWarningText}>
+            <Text style={{ fontWeight: "800", color: "#9f1239" }}>School campus location boundary</Text> has not been configured yet. Please contact the administrative office.
+          </Text>
+        </View>
       ) : null}
 
+      {/* Missing Checkout Resolution Modal Card */}
       {lockedRequest ? (
         <View style={styles.marksCard}>
           <View style={styles.inlineTitleRow}>
@@ -2876,64 +2917,134 @@ function TeacherGpsAttendancePanel({ session }) {
         </View>
       ) : null}
 
-      <View style={styles.heroPanel}>
-        <Text style={styles.panelEyebrow}>Daily Check In/Out</Text>
-        <Text style={styles.panelTitle}>{statusLabels[attendance?.status] || "Not checked in"}</Text>
-        <Text style={styles.panelMeta}>
-          Radius {settings?.radius_meters || "-"}m | Accuracy {settings?.gps_accuracy_meters || "-"}m | Deadline {String(settings?.checkout_deadline || "-").slice(0, 5)}
-        </Text>
-      </View>
-
-      <View style={styles.metricGrid}>
-        <MetricCard label="Check In" value={attendance?.check_in_at ? new Date(attendance.check_in_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "--"} tone="teal" />
-        <MetricCard label="Check Out" value={attendance?.check_out_at ? new Date(attendance.check_out_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "--"} tone="green" />
-        <MetricCard label="Work Min" value={attendance?.working_minutes || 0} tone="amber" />
-        <MetricCard label="Distance" value={attendance?.check_in_distance_meters ? `${Math.round(attendance.check_in_distance_meters)}m` : "--"} tone="red" />
-      </View>
-
-      <View style={styles.actionButtonRow}>
-        <Pressable
-          disabled={saving || !settings || Boolean(attendance?.check_in_at) || Boolean(lockedRequest)}
-          onPress={() => runGpsAction("checkIn")}
-          style={[
-            styles.actionButton,
-            styles.actionButtonSoft,
-            (saving || !settings || Boolean(attendance?.check_in_at) || Boolean(lockedRequest)) && styles.disabledButton,
-          ]}
-        >
-          <Feather name="log-in" size={18} color="#2563eb" />
-          <Text style={styles.actionButtonText}>Check In</Text>
-        </Pressable>
-        <Pressable
-          disabled={saving || !settings || !attendance?.check_in_at || Boolean(attendance?.check_out_at) || Boolean(lockedRequest)}
-          onPress={() => runGpsAction("checkOut")}
-          style={[
-            styles.actionButton,
-            styles.actionButtonPrimary,
-            (saving || !settings || !attendance?.check_in_at || Boolean(attendance?.check_out_at) || Boolean(lockedRequest)) && styles.disabledButton,
-          ]}
-        >
-          <Feather name="log-out" size={18} color="#fff" />
-          <Text style={styles.actionButtonTextPrimary}>Check Out</Text>
-        </Pressable>
-      </View>
-
-      <View style={[styles.marksCard, styles.topGap]}>
-        <View style={styles.inlineTitleRow}>
-          <Feather name="file-plus" size={18} color="#16a34a" />
-          <Text style={styles.sectionTitle}>Apply Leave</Text>
+      {/* 1. Daily Check In/Out Hero Punch Banner */}
+      <View style={styles.stitchPunchHeroBanner}>
+        {/* Background decorative rings */}
+        <View style={styles.stitchPunchHeroCircle} />
+        <View style={styles.stitchPunchHeroWatermark}>
+          <Feather name="clock" size={96} color="#ffffff" />
         </View>
-        <Text style={styles.inputLabel}>Leave Type</Text>
-        <View style={styles.dropdownWrap}>
+
+        <View style={{ position: "relative", zIndex: 1 }}>
+          {/* Eyebrow Pill with Pulsing Dot */}
+          <View style={styles.stitchPunchHeroEyebrowPill}>
+            <View style={styles.stitchPunchHeroEyebrowDot} />
+            <Text style={styles.stitchPunchHeroEyebrowText}>Daily Check In/Out</Text>
+          </View>
+
+          {/* Status Title */}
+          <Text style={styles.stitchPunchHeroTitle}>
+            {statusLabels[attendance?.status] || (isCheckedOut ? "Checked out" : isCheckedIn ? "Checked in" : "Not checked in")}
+          </Text>
+
+          {/* Geo & Accuracy Meta Tags */}
+          <View style={styles.stitchPunchHeroMetaRow}>
+            <Text style={styles.stitchPunchHeroMetaText}>
+              Radius: <Text style={styles.stitchPunchHeroMetaBold}>{settings?.radius_meters || "-"}m</Text>
+            </Text>
+            <Text style={styles.stitchPunchHeroMetaDivider}>|</Text>
+            <Text style={styles.stitchPunchHeroMetaText}>
+              Accuracy: <Text style={styles.stitchPunchHeroMetaBold}>{settings?.gps_accuracy_meters || "-"}m</Text>
+            </Text>
+            <Text style={styles.stitchPunchHeroMetaDivider}>|</Text>
+            <Text style={styles.stitchPunchHeroMetaText}>
+              Deadline: <Text style={styles.stitchPunchHeroMetaBold}>{String(settings?.checkout_deadline || "-").slice(0, 5)}</Text>
+            </Text>
+          </View>
+
+          {/* Instant Geolocation Action Button */}
+          <Pressable
+            disabled={saving || !settings || isCheckedOut || Boolean(lockedRequest)}
+            onPress={() => runGpsAction(!isCheckedIn ? "checkIn" : "checkOut")}
+            style={({ pressed }) => [
+              styles.stitchPunchHeroBtn,
+              pressed && styles.cardPressed,
+              (saving || !settings || isCheckedOut || Boolean(lockedRequest)) && { opacity: 0.7 },
+            ]}
+          >
+            {saving ? (
+              <ActivityIndicator color="#ffffff" size="small" />
+            ) : (
+              <>
+                <Feather
+                  name={isCheckedOut ? "check-circle" : !isCheckedIn ? "log-in" : "log-out"}
+                  size={16}
+                  color="#ffffff"
+                />
+                <Text style={styles.stitchPunchHeroBtnText}>
+                  {isCheckedOut
+                    ? "Attendance Completed for Today"
+                    : !isCheckedIn
+                    ? "Detect Campus Location & Check In"
+                    : "Detect Campus Location & Check Out"}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      </View>
+
+      {/* 2. Check In / Check Out Dual Action Widgets */}
+      <View style={styles.stitchPunchGrid}>
+        {/* Check In Tile */}
+        <View style={styles.stitchPunchTile}>
+          <View style={[styles.stitchPunchTileIconBox, { backgroundColor: "#eff6ff", borderColor: "#dbeafe" }]}>
+            <Feather name="log-in" size={20} color="#2563eb" />
+          </View>
+          <View style={styles.stitchPunchTileText}>
+            <Text style={styles.stitchPunchTileLabel}>CHECK IN</Text>
+            <Text style={styles.stitchPunchTileValue}>
+              {attendance?.check_in_at
+                ? new Date(attendance.check_in_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                : "--:--"}
+            </Text>
+          </View>
+        </View>
+
+        {/* Check Out Tile */}
+        <View style={styles.stitchPunchTile}>
+          <View style={[styles.stitchPunchTileIconBox, { backgroundColor: "#f0fdf4", borderColor: "#dcfce7" }]}>
+            <Feather name="log-out" size={20} color="#16a34a" />
+          </View>
+          <View style={styles.stitchPunchTileText}>
+            <Text style={styles.stitchPunchTileLabel}>CHECK OUT</Text>
+            <Text style={styles.stitchPunchTileValue}>
+              {attendance?.check_out_at
+                ? new Date(attendance.check_out_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                : "--:--"}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 3. Leave Application Module */}
+      <View style={styles.stitchLeaveCard}>
+        {/* Header Row */}
+        <View style={styles.stitchLeaveHeader}>
+          <View style={styles.stitchLeaveHeaderLeft}>
+            <View style={styles.stitchLeaveHeaderIconBox}>
+              <Feather name="file-text" size={16} color="#2563eb" />
+            </View>
+            <Text style={styles.stitchLeaveHeaderTitle}>Apply for Faculty Leave</Text>
+          </View>
+          <Text style={styles.stitchLeaveBalance}>
+            Balance: <Text style={{ color: "#2563eb", fontWeight: "800" }}>8 Days</Text>
+          </Text>
+        </View>
+
+        {/* Form Elements */}
+        {/* Leave Type */}
+        <View style={styles.stitchLeaveField}>
+          <Text style={styles.stitchLeaveFieldLabel}>LEAVE TYPE</Text>
           <Pressable
             onPress={() => setLeaveTypeOpen((prev) => !prev)}
-            style={[styles.input, styles.dropdownButton, leaveTypeOpen && styles.dropdownButtonActive]}
+            style={[styles.stitchYearSelect, leaveTypeOpen && styles.stitchYearSelectActive]}
           >
-            <Text style={styles.dropdownButtonText}>{leaveForm.leave_type}</Text>
-            <Text style={styles.dropdownChevron}>{leaveTypeOpen ? "^" : "v"}</Text>
+            <Text style={styles.stitchYearSelectText}>{leaveForm.leave_type}</Text>
+            <Feather name={leaveTypeOpen ? "chevron-up" : "chevron-down"} size={18} color="#94a3b8" />
           </Pressable>
           {leaveTypeOpen ? (
-            <View style={styles.dropdownMenu}>
+            <View style={styles.stitchDropdownMenu}>
               {leaveTypeOptions.map((option) => {
                 const active = leaveForm.leave_type === option;
                 return (
@@ -2943,35 +3054,40 @@ function TeacherGpsAttendancePanel({ session }) {
                       setLeaveForm((prev) => ({ ...prev, leave_type: option }));
                       setLeaveTypeOpen(false);
                     }}
-                    style={[styles.dropdownItem, active && styles.dropdownItemActive]}
+                    style={[styles.stitchDropdownItem, active && styles.stitchDropdownItemActive]}
                   >
-                    <Text style={[styles.dropdownItemText, active && styles.dropdownItemTextActive]}>{option}</Text>
+                    <Text style={[styles.stitchDropdownItemText, active && styles.stitchDropdownItemTextActive]}>
+                      {option}
+                    </Text>
+                    {active ? <Feather name="check" size={14} color="#2563eb" /> : null}
                   </Pressable>
                 );
               })}
             </View>
           ) : null}
         </View>
-        <View style={styles.leavePresetBar}>
-          <Text style={styles.leavePresetLabel}>Quick Duration Preset</Text>
-          <View style={styles.leavePresetRow}>
+
+        {/* Quick Duration Presets */}
+        <View style={styles.stitchLeaveField}>
+          <Text style={styles.stitchLeaveFieldLabel}>QUICK DURATION PRESET</Text>
+          <View style={styles.stitchLeavePresetRow}>
             <Pressable
               onPress={() => {
                 const s = todayIso();
                 setLeaveForm((prev) => ({ ...prev, from_date: s, to_date: s }));
               }}
               style={[
-                styles.leavePresetPill,
-                leaveForm.from_date === todayIso() && leaveForm.to_date === todayIso() && styles.leavePresetPillActive,
+                styles.stitchLeavePresetPill,
+                leaveForm.from_date === todayIso() && leaveForm.to_date === todayIso() && styles.stitchLeavePresetPillActive,
               ]}
             >
               <Text
                 style={[
-                  styles.leavePresetPillText,
-                  leaveForm.from_date === todayIso() && leaveForm.to_date === todayIso() && styles.leavePresetPillTextActive,
+                  styles.stitchLeavePresetPillText,
+                  leaveForm.from_date === todayIso() && leaveForm.to_date === todayIso() && styles.stitchLeavePresetPillTextActive,
                 ]}
               >
-                Today (1 Day)
+                Today (1D)
               </Text>
             </Pressable>
             <Pressable
@@ -2981,9 +3097,9 @@ function TeacherGpsAttendancePanel({ session }) {
                 const s = tm.toISOString().slice(0, 10);
                 setLeaveForm((prev) => ({ ...prev, from_date: s, to_date: s }));
               }}
-              style={styles.leavePresetPill}
+              style={styles.stitchLeavePresetPill}
             >
-              <Text style={styles.leavePresetPillText}>Tomorrow</Text>
+              <Text style={styles.stitchLeavePresetPillText}>Tomorrow</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -2993,9 +3109,9 @@ function TeacherGpsAttendancePanel({ session }) {
                 const s2 = d2.toISOString().slice(0, 10);
                 setLeaveForm((prev) => ({ ...prev, from_date: s1, to_date: s2 }));
               }}
-              style={styles.leavePresetPill}
+              style={styles.stitchLeavePresetPill}
             >
-              <Text style={styles.leavePresetPillText}>2 Days</Text>
+              <Text style={styles.stitchLeavePresetPillText}>2 Days</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -3005,44 +3121,132 @@ function TeacherGpsAttendancePanel({ session }) {
                 const s3 = d3.toISOString().slice(0, 10);
                 setLeaveForm((prev) => ({ ...prev, from_date: s1, to_date: s3 }));
               }}
-              style={styles.leavePresetPill}
+              style={styles.stitchLeavePresetPill}
             >
-              <Text style={styles.leavePresetPillText}>3 Days</Text>
+              <Text style={styles.stitchLeavePresetPillText}>3 Days</Text>
             </Pressable>
           </View>
         </View>
-        <Text style={styles.inputLabel}>From Date</Text>
-        <TextInput style={styles.input} value={leaveForm.from_date} onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, from_date: value }))} placeholder="YYYY-MM-DD" placeholderTextColor="#8a8f98" />
-        <Text style={styles.inputLabel}>To Date</Text>
-        <TextInput style={styles.input} value={leaveForm.to_date} onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, to_date: value }))} placeholder="YYYY-MM-DD" placeholderTextColor="#8a8f98" />
-        <Text style={styles.inputLabel}>Reason</Text>
-        <TextInput style={styles.input} value={leaveForm.reason} onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, reason: value }))} placeholder="Reason" placeholderTextColor="#8a8f98" />
-        <Pressable disabled={saving} onPress={submitLeave} style={[styles.primaryButton, saving && styles.disabledButton]}>
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <View style={styles.buttonContentRow}>
-              <Feather name="send" size={18} color="#fff" />
-              <Text style={styles.primaryButtonText}>Submit Leave</Text>
+
+        {/* Date Pickers Grid */}
+        <View style={styles.stitchLeaveField}>
+          <View style={styles.stitchLeaveDateGrid}>
+            <View style={styles.stitchLeaveDateCol}>
+              <Text style={styles.stitchLeaveFieldLabel}>FROM DATE</Text>
+              <TextInput
+                style={styles.stitchLeaveInput}
+                value={leaveForm.from_date}
+                onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, from_date: value }))}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor="#94a3b8"
+              />
             </View>
+            <View style={styles.stitchLeaveDateCol}>
+              <Text style={styles.stitchLeaveFieldLabel}>TO DATE</Text>
+              <TextInput
+                style={styles.stitchLeaveInput}
+                value={leaveForm.to_date}
+                onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, to_date: value }))}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor="#94a3b8"
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* Reason Field */}
+        <View style={styles.stitchLeaveField}>
+          <Text style={styles.stitchLeaveFieldLabel}>REASON</Text>
+          <TextInput
+            multiline
+            numberOfLines={2}
+            style={styles.stitchLeaveReasonInput}
+            value={leaveForm.reason}
+            onChangeText={(value) => setLeaveForm((prev) => ({ ...prev, reason: value }))}
+            placeholder="Provide reason for absence (e.g., family commitment, illness)"
+            placeholderTextColor="#94a3b8"
+          />
+        </View>
+
+        {/* Submit Action Button */}
+        <Pressable
+          disabled={saving}
+          onPress={submitLeave}
+          style={({ pressed }) => [styles.stitchLeaveSubmitBtn, pressed && styles.cardPressed, saving && styles.disabledButton]}
+        >
+          {saving ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <>
+              <Feather name="send" size={15} color="#fff" />
+              <Text style={styles.stitchLeaveSubmitBtnText}>Submit Leave</Text>
+            </>
           )}
         </Pressable>
       </View>
 
-      <View style={[styles.list, styles.topGap]}>
-        <View style={styles.inlineTitleRow}>
-          <Feather name="clock" size={18} color="#2563eb" />
-          <Text style={styles.sectionTitle}>Leave Status</Text>
-        </View>
-        {leaves.length ? leaves.slice(0, 5).map((leave) => (
-          <View key={leave.id} style={styles.recordRow}>
-            <View style={styles.rowBody}>
-              <Text style={styles.rowTitle}>{leave.leave_type}</Text>
-              <Text style={styles.rowMeta}>{leave.from_date} to {leave.to_date}</Text>
-            </View>
-            <StatusPill status={leave.status} />
+      {/* 4. Leave Status & Recent History Module */}
+      <View style={styles.stitchSectionWrap}>
+        <View style={styles.stitchHistoryHeader}>
+          <View style={styles.stitchHistoryHeaderLeft}>
+            <Feather name="clock" size={16} color="#2563eb" />
+            <Text style={styles.stitchHistoryHeaderTitle}>Leave Status & Recent History</Text>
           </View>
-        )) : <EmptyState title="No leave" text="You have not submitted any leave requests yet." />}
+          {leaves.length > 5 ? (
+            <Text style={{ fontSize: 11, fontWeight: "700", color: "#2563eb" }}>
+              {leaves.length} Total
+            </Text>
+          ) : null}
+        </View>
+
+        {leaves.length ? (
+          leaves.slice(0, 10).map((leave) => {
+            const statusLower = String(leave.status || "pending").toLowerCase();
+            const isApproved = statusLower === "approved";
+            const isPending = statusLower === "pending";
+
+            const iconName = isApproved ? "check" : isPending ? "clock" : "x";
+            const iconBg = isApproved ? "#f0fdf4" : isPending ? "#fffbeb" : "#fef2f2";
+            const iconBorder = isApproved ? "#bbf7d0" : isPending ? "#fde68a" : "#fecaca";
+            const iconColor = isApproved ? "#16a34a" : isPending ? "#d97706" : "#e11d48";
+
+            const badgeBg = isApproved ? "#f0fdf4" : isPending ? "#fffbeb" : "#fef2f2";
+            const badgeBorder = isApproved ? "#bbf7d0" : isPending ? "#fde68a" : "#fecaca";
+            const badgeTextColor = isApproved ? "#15803d" : isPending ? "#b45309" : "#be123c";
+
+            return (
+              <View key={leave.id} style={styles.stitchLeaveCardItem}>
+                <View style={styles.stitchLeaveCardLeft}>
+                  <View style={[styles.stitchLeaveCardIcon, { backgroundColor: iconBg, borderColor: iconBorder }]}>
+                    <Feather name={iconName} size={16} color={iconColor} />
+                  </View>
+                  <View style={styles.stitchLeaveCardInfo}>
+                    <Text style={styles.stitchLeaveCardTitle}>{leave.leave_type}</Text>
+                    <Text style={styles.stitchLeaveCardDates}>
+                      {formatLeaveDates(leave.from_date, leave.to_date)} • {calculateDays(leave.from_date, leave.to_date)}
+                    </Text>
+                    {leave.reason ? (
+                      <Text numberOfLines={1} style={styles.stitchLeaveCardReason}>
+                        "{leave.reason}"
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+                <View style={[styles.stitchLeaveStatusBadge, { backgroundColor: badgeBg, borderColor: badgeBorder }]}>
+                  <Text style={[styles.stitchLeaveStatusBadgeText, { color: badgeTextColor }]}>
+                    {leave.status || "Pending"}
+                  </Text>
+                </View>
+              </View>
+            );
+          })
+        ) : (
+          <EmptyState
+            icon="calendar"
+            title="No leave"
+            text="You have not submitted any leave requests yet."
+          />
+        )}
       </View>
     </View>
   );
@@ -11739,6 +11943,399 @@ const styles = StyleSheet.create({
     marginTop: 4,
     lineHeight: 18,
     fontWeight: "500",
+  },
+
+  stitchPunchHeroBanner: {
+    backgroundColor: "#2563eb",
+    borderRadius: 24,
+    padding: 20,
+    overflow: "hidden",
+    position: "relative",
+    marginBottom: 12,
+    shadowColor: "#1d4ed8",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  stitchPunchHeroCircle: {
+    position: "absolute",
+    right: -30,
+    bottom: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+  },
+  stitchPunchHeroWatermark: {
+    position: "absolute",
+    right: 12,
+    top: 12,
+    opacity: 0.15,
+  },
+  stitchPunchHeroEyebrowPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(251, 191, 36, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(253, 230, 138, 0.35)",
+    alignSelf: "flex-start",
+    marginBottom: 8,
+  },
+  stitchPunchHeroEyebrowDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#fbbf24",
+  },
+  stitchPunchHeroEyebrowText: {
+    fontSize: 10.5,
+    fontWeight: "900",
+    color: "#fef08a",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  stitchPunchHeroTitle: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: "#ffffff",
+    letterSpacing: -0.5,
+    marginBottom: 4,
+  },
+  stitchPunchHeroMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  stitchPunchHeroMetaText: {
+    fontSize: 11.5,
+    color: "#dbeafe",
+    fontWeight: "600",
+  },
+  stitchPunchHeroMetaBold: {
+    color: "#ffffff",
+    fontWeight: "800",
+  },
+  stitchPunchHeroMetaDivider: {
+    color: "rgba(191, 219, 254, 0.5)",
+    marginHorizontal: 6,
+  },
+  stitchPunchHeroBtn: {
+    width: "100%",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.28)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  stitchPunchHeroBtnText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  stitchPunchGrid: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 16,
+  },
+  stitchPunchTile: {
+    flex: 1,
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  stitchPunchTileIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  stitchPunchTileText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  stitchPunchTileLabel: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: "#94a3b8",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+  },
+  stitchPunchTileValue: {
+    fontSize: 19,
+    fontWeight: "900",
+    color: "#1e293b",
+    marginTop: 2,
+  },
+  stitchLeaveCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 18,
+    marginBottom: 16,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  stitchLeaveHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  stitchLeaveHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  stitchLeaveHeaderIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#eff6ff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stitchLeaveHeaderTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0f172a",
+  },
+  stitchLeaveBalance: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#94a3b8",
+  },
+  stitchLeaveField: {
+    marginBottom: 14,
+  },
+  stitchLeaveFieldLabel: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: "#64748b",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    marginBottom: 6,
+  },
+  stitchLeavePresetRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  stitchLeavePresetPill: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stitchLeavePresetPillActive: {
+    backgroundColor: "#eff6ff",
+    borderColor: "#bfdbfe",
+  },
+  stitchLeavePresetPillText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  stitchLeavePresetPillTextActive: {
+    color: "#2563eb",
+    fontWeight: "800",
+  },
+  stitchLeaveDateGrid: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  stitchLeaveDateCol: {
+    flex: 1,
+  },
+  stitchLeaveInput: {
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#1e293b",
+  },
+  stitchLeaveReasonInput: {
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 12.5,
+    fontWeight: "500",
+    color: "#1e293b",
+    minHeight: 64,
+    textAlignVertical: "top",
+  },
+  stitchLeaveSubmitBtn: {
+    width: "100%",
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: "#2563eb",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    shadowColor: "#2563eb",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
+    marginTop: 4,
+  },
+  stitchLeaveSubmitBtnText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  stitchHistoryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+    paddingHorizontal: 2,
+  },
+  stitchHistoryHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  stitchHistoryHeaderTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0f172a",
+  },
+  stitchLeaveCardItem: {
+    backgroundColor: "#ffffff",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  stitchLeaveCardLeft: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 10,
+  },
+  stitchLeaveCardIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  stitchLeaveCardInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  stitchLeaveCardTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0f172a",
+    lineHeight: 17,
+  },
+  stitchLeaveCardDates: {
+    fontSize: 11.5,
+    color: "#64748b",
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  stitchLeaveCardReason: {
+    fontSize: 11,
+    color: "#94a3b8",
+    fontStyle: "italic",
+    marginTop: 2,
+  },
+  stitchLeaveStatusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stitchLeaveStatusBadgeText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+  },
+  stitchWarningBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: "#fff1f2",
+    borderWidth: 1,
+    borderColor: "#ffe4e6",
+    marginBottom: 14,
+  },
+  stitchWarningIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#ffe4e6",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  stitchWarningText: {
+    fontSize: 12,
+    color: "#be123c",
+    lineHeight: 17,
+    flex: 1,
   },
 
 });
