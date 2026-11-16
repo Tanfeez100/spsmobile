@@ -1,62 +1,62 @@
 // Star Public School - Mobile Design System & Color Tokens
-// Stitch Enterprise Design System (Royal Blue, Golden Star Amber & Crisp Slate)
+// Emerald & Forest Green Brand Theme matching the SPS Web Application
 
 export const colors = {
-  // Brand Royal Blue & Navy
-  primary: "#2563eb",        // Primary Interactive Brand Blue
-  primaryDark: "#1e3a8a",    // Deep Primary Navy (Headers, Authoritative Panels)
-  primaryDeep: "#0f172a",    // Deepest Slate Navy (High contrast text, dark accents)
-  primaryDeeper: "#00164e",  // Midnight Indigo
-  primaryLight: "#3b82f6",   // Vibrant Blue Accent
-  primaryLighter: "#60a5fa", // Light Blue Highlight
-  primarySoft: "#93c5fd",    // Soft Sky Tint
+  // Brand Emerald & Forest Greens
+  primary: "#059669",        // Primary Action Emerald
+  primaryDark: "#047857",    // Deep Emerald (Buttons, Headers)
+  primaryDeep: "#064e3b",    // Dark Forest Green (Cards, Hero Backgrounds, Titles)
+  primaryDeeper: "#022c22",  // Deepest Forest Shadow Tone
+  primaryLight: "#10b981",   // Vibrant Emerald Accent (Badges, Active Borders)
+  primaryLighter: "#34d399", // Light Emerald Highlight
+  primarySoft: "#6ee7b7",    // Soft Mint Tint
 
   // Background Tints & Surfaces
-  tintSoft: "#eff6ff",       // Light Blue Tint (Active tabs, Pills, Chips)
-  tintSubtle: "#f8fafc",     // Clean Soft Slate Tint
-  tintBorder: "#dbeafe",     // Soft Blue Border
-  tintBorderActive: "#93c5fd",// Active Blue Border
-  tintSurface: "#f1f5f9",    // Secondary Surface Tint
+  tintSoft: "#ecfdf5",       // Very Soft Emerald Tint (Active tabs, Pills, Chips)
+  tintSubtle: "#f0fdf4",     // Light Green Tint
+  tintBorder: "#d1fae5",     // Soft Emerald Border
+  tintBorderActive: "#a7f3d0",// Active Emerald Border
+  tintSurface: "#f4fbf7",    // Muted Surface Tint
 
   // Neutrals & Cards
   white: "#ffffff",
-  background: "#f8fafc",     // Universal Mobile App Background Canvas (Anti-glare)
-  surface: "#ffffff",        // Card Pure White Container
-  cardBorder: "#e2e8f0",     // Hairline Perimeter Slate Border
-  cardShadow: "#0f172a",     // Ambient Charcoal Shadow
-  cardShadowLight: "rgba(15, 23, 42, 0.05)",
+  background: "#f3f8f5",     // Clean Modern Pale Green-Gray Background
+  surface: "#ffffff",        // Card Pure White
+  cardBorder: "#e1ebe5",     // Subtle Crisp Border
+  cardShadow: "#06372b",     // Forest Shadow
+  cardShadowLight: "rgba(6, 78, 59, 0.08)",
 
   // Typography
-  textPrimary: "#0f172a",    // High Contrast Deep Slate (100% legibility)
-  textSecondary: "#334155",  // Medium Slate
-  textMuted: "#64748b",      // Muted Slate (Subtitles, metadata)
-  textLight: "#94a3b8",      // Light Slate (Placeholders, disabled)
+  textPrimary: "#0f231c",    // Dark Forest Slate (Super high contrast & readable)
+  textSecondary: "#2d4a3e",  // Medium Forest Slate
+  textMuted: "#527365",      // Muted Green-Slate
+  textLight: "#849e92",      // Light Green-Slate
   textInverse: "#ffffff",
 
-  // Warm Accents (Golden Star & Amber for Scholastic Merit)
-  gold: "#f59e0b",
-  goldDark: "#d97706",
-  goldLight: "#fef3c7",
-  goldBg: "#fffbeb",
-  goldBorder: "#fde68a",
+  // Warm Accents (Gold & Amber for Badges / Icons / Highlights)
+  gold: "#eab308",
+  goldDark: "#ca8a04",
+  goldLight: "#fef08a",
+  goldBg: "#fefce8",
+  goldBorder: "#fde047",
 
   // Status Tones
-  success: "#10b981",        // Success Emerald (Present, Cleared, Paid)
+  success: "#16a34a",
   successBg: "#dcfce7",
   successBorder: "#86efac",
-  successText: "#15803d",
+  successText: "#14532d",
 
-  warning: "#f59e0b",        // Warning Amber (Late, Pending Review)
+  warning: "#d97706",
   warningBg: "#fef3c7",
   warningBorder: "#fde68a",
-  warningText: "#b45309",
+  warningText: "#78350f",
 
-  danger: "#f43f5e",         // Danger Rose (Absent, Overdue, Critical)
-  dangerBg: "#ffe4e6",
-  dangerBorder: "#fecdd3",
-  dangerText: "#be123c",
+  danger: "#dc2626",
+  dangerBg: "#fee2e2",
+  dangerBorder: "#fca5a5",
+  dangerText: "#7f1d1d",
 
-  info: "#0284c7",           // Info Sky Blue
+  info: "#0284c7",
   infoBg: "#e0f2fe",
   infoBorder: "#bae6fd",
   infoText: "#0369a1",
@@ -65,31 +65,31 @@ export const colors = {
 export const shadows = {
   sm: {
     shadowColor: colors.cardShadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
     elevation: 2,
   },
   md: {
     shadowColor: colors.cardShadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
   },
   lg: {
     shadowColor: colors.cardShadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
   },
   primaryGlow: {
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
   },
 };
 
