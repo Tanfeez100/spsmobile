@@ -1399,52 +1399,67 @@ function Dashboard({ session, onLogout, onOpenPrivacy, onOpenTerms, onOpenContac
   return (
     <View style={styles.appShell}>
       <View style={styles.header}>
-        <View style={styles.headerBrandRow}>
-          <Image source={schoolLogo} style={styles.headerLogo} resizeMode="contain" />
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.headerSchool}>{SCHOOL_NAME}</Text>
-            <Text numberOfLines={1} style={styles.headerTitle}>
-              {session.role === "teacher"
-                ? session.user?.name || session.user?.fullName || session.user?.email || `${SCHOOL_SHORT_NAME} Mobile`
-                : session.user?.name || session.user?.email || `${SCHOOL_SHORT_NAME} Mobile`}
-            </Text>
-            {session.role === "teacher" ? (
-              <View style={styles.teacherHeaderBadge}>
-                <Feather name="award" size={9} color="#2563eb" />
-                <Text style={styles.teacherHeaderBadgeText}>Faculty Portal</Text>
+        {session.role === "teacher" ? (
+          <View style={styles.stitchTeacherHeaderRow}>
+            <View style={styles.stitchTeacherHeaderLeft}>
+              <View style={styles.goldenStarBadge}>
+                <Ionicons name="star" size={26} color="#f59e0b" />
               </View>
-            ) : (
-              <View style={styles.studentHeaderBadge}>
-                <Feather name="shield" size={9} color="#2563eb" />
-                <Text style={styles.studentHeaderBadgeText}>Student</Text>
+              <View style={styles.stitchTeacherInfoCol}>
+                <Text style={styles.stitchHeaderSchool}>{SCHOOL_NAME}</Text>
+                <Text numberOfLines={1} style={styles.stitchTeacherName}>
+                  {(session.user?.name || session.user?.fullName || session.user?.email || "FACULTY").toUpperCase()}
+                </Text>
+                <View style={styles.facultyPortalBadgePill}>
+                  <Feather name="user" size={10} color="#2563eb" />
+                  <Text style={styles.facultyPortalBadgeText}>FACULTY PORTAL</Text>
+                </View>
               </View>
-            )}
-          </View>
-        </View>
-        <View style={styles.headerActions}>
-          {session.role === "teacher" ? (
-            <Pressable onPress={onLogout} style={styles.teacherHeaderLogoutBtn}>
-              <Feather name="log-out" size={13} color="#e11d48" />
-              <Text style={styles.teacherHeaderLogoutText}>Logout</Text>
-            </Pressable>
-          ) : (
+            </View>
             <Pressable
-              onPress={() => setActiveTab("profile")}
-              style={styles.profileButton}
+              onPress={onLogout}
+              style={({ pressed }) => [styles.stitchLogoutBtn, pressed && styles.cardPressed]}
               accessibilityRole="button"
-              accessibilityLabel="Open student profile"
+              accessibilityLabel="Logout"
             >
-              <View style={styles.profileAvatar}>
-                <Image
-                  source={getProfilePhotoSource(studentProfile || session.user)}
-                  style={styles.profileAvatarImage}
-                  resizeMode="cover"
-                />
-              </View>
-              <View style={styles.avatarOnlineDot} />
+              <Feather name="log-out" size={14} color="#f43f5e" />
+              <Text style={styles.stitchLogoutText}>Logout</Text>
             </Pressable>
-          )}
-        </View>
+          </View>
+        ) : (
+          <>
+            <View style={styles.headerBrandRow}>
+              <Image source={schoolLogo} style={styles.headerLogo} resizeMode="contain" />
+              <View style={styles.headerTextBlock}>
+                <Text style={styles.headerSchool}>{SCHOOL_NAME}</Text>
+                <Text numberOfLines={1} style={styles.headerTitle}>
+                  {session.user?.name || session.user?.email || `${SCHOOL_SHORT_NAME} Mobile`}
+                </Text>
+                <View style={styles.studentHeaderBadge}>
+                  <Feather name="shield" size={9} color="#2563eb" />
+                  <Text style={styles.studentHeaderBadgeText}>Student</Text>
+                </View>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={() => setActiveTab("profile")}
+                style={styles.profileButton}
+                accessibilityRole="button"
+                accessibilityLabel="Open student profile"
+              >
+                <View style={styles.profileAvatar}>
+                  <Image
+                    source={getProfilePhotoSource(studentProfile || session.user)}
+                    style={styles.profileAvatarImage}
+                    resizeMode="cover"
+                  />
+                </View>
+                <View style={styles.avatarOnlineDot} />
+              </Pressable>
+            </View>
+          </>
+        )}
       </View>
 
       {session.role === "teacher" ? (
@@ -1674,6 +1689,18 @@ function TeacherArea({ activeTab, onTabChange, sectionTabs, session }) {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
       {sectionTabs && sectionTabs.length > 1 ? (<SectionTabsBar tabs={sectionTabs} activeTab={activeTab} onTabChange={onTabChange} />) : null}
+
+      {!selectedAssignment ? (
+        <View style={styles.stitchNoticeBanner}>
+          <View style={styles.stitchNoticeIconWrap}>
+            <Feather name="info" size={15} color="#2563eb" />
+          </View>
+          <Text style={styles.stitchNoticeText}>
+            Teacher is not assigned to any class/section.
+          </Text>
+        </View>
+      ) : null}
+
       {error ? <Notice tone="error" text={error} /> : null}
       {message ? <Notice tone={saved ? "success" : "info"} text={message} /> : null}
 
@@ -3021,8 +3048,23 @@ function TeacherGpsAttendancePanel({ session }) {
   );
 }
 
+function StitchMetricCard({ label, value, bg, border, iconColor, iconName }) {
+  return (
+    <View style={[styles.stitchMetricCard, { backgroundColor: bg, borderColor: border }]}>
+      <View style={styles.stitchMetricIconBox}>
+        <Feather name={iconName} size={22} color={iconColor} />
+      </View>
+      <View style={styles.stitchMetricTextCol}>
+        <Text numberOfLines={1} style={styles.stitchMetricLabel}>{label}</Text>
+        <Text style={styles.stitchMetricValue}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
 function TeacherGpsHistoryPanel({ session }) {
   const [year, setYear] = useState(getCurrentYear());
+  const [yearOpen, setYearOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [monthOpen, setMonthOpen] = useState(false);
   const [detail, setDetail] = useState(null);
@@ -3067,6 +3109,15 @@ function TeacherGpsHistoryPanel({ session }) {
     return [{ key: "all", label: "All Months" }, ...months.map((month) => ({ key: month, label: formatMonthLabel(month) }))];
   }, [records]);
 
+  const yearOptions = useMemo(() => {
+    const currentYearNum = new Date().getFullYear();
+    const defaults = [String(currentYearNum), String(currentYearNum - 1), String(currentYearNum - 2)];
+    if (!defaults.includes(String(year))) {
+      defaults.unshift(String(year));
+    }
+    return defaults;
+  }, [year]);
+
   useEffect(() => {
     if (!monthOptions.length) {
       setSelectedMonth("all");
@@ -3088,55 +3139,84 @@ function TeacherGpsHistoryPanel({ session }) {
     : summarizeTeacherHistory(filteredRecords);
 
   return (
-    <View>
-      <View style={styles.heroPanel}>
-        <Text style={styles.panelEyebrow}>Attendance History</Text>
-        <Text style={styles.panelTitle}>Your Monthly and Yearly Attendance History</Text>
-        <Text style={styles.panelMeta}>{selectedMonthLabel}</Text>
-      </View>
+    <View style={styles.stitchHistoryContainer}>
+      {/* 1. Vibrant Hero Summary Banner */}
+      <View style={styles.stitchHeroBanner}>
+        <View style={styles.stitchHeroCircle} />
+        <View style={styles.stitchHeroWatermark}>
+          <Feather name="calendar" size={88} color="#ffffff" />
+        </View>
 
-      <View style={styles.inlineField}>
-        <Text style={styles.inputLabel}>Year</Text>
-        <TextInput
-          onChangeText={(value) => setYear(value.replace(/\D/g, "").slice(0, 4))}
-          placeholder="YYYY"
-          placeholderTextColor="#8a8f98"
-          style={styles.input}
-          value={year}
-        />
-      </View>
-
-      {records.length ? (
-        <View style={styles.inlineField}>
-          <Text style={styles.inputLabel}>Month</Text>
-          <View style={styles.dropdownWrap}>
-            <Pressable
-              onPress={() => setMonthOpen((prev) => !prev)}
-              style={[styles.input, styles.dropdownButton, monthOpen && styles.dropdownButtonActive]}
-            >
-              <Text style={styles.dropdownButtonText}>{selectedMonthLabel}</Text>
-              <Text style={styles.dropdownChevron}>{monthOpen ? "^" : "v"}</Text>
-            </Pressable>
-            {monthOpen ? (
-              <View style={styles.dropdownMenu}>
-                {monthOptions.map((option) => {
-                  const active = selectedMonth === option.key;
-                  return (
-                    <Pressable
-                      key={option.key}
-                      onPress={() => {
-                        setSelectedMonth(option.key);
-                        setMonthOpen(false);
-                      }}
-                      style={[styles.dropdownItem, active && styles.dropdownItemActive]}
-                    >
-                      <Text style={[styles.dropdownItemText, active && styles.dropdownItemTextActive]}>{option.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
+        <View style={styles.stitchHeroContent}>
+          <Text style={styles.stitchHeroEyebrow}>ATTENDANCE HISTORY</Text>
+          <Text style={styles.stitchHeroTitle}>Your Monthly and Yearly Attendance History</Text>
+          <View style={styles.stitchHeroMonthPill}>
+            <Text style={styles.stitchHeroMonthPillText}>{selectedMonthLabel}</Text>
           </View>
+        </View>
+      </View>
+
+      {/* 2. Year Selector Filter */}
+      <View style={styles.stitchFilterSection}>
+        <Text style={styles.stitchFilterLabel}>YEAR</Text>
+        <Pressable
+          onPress={() => setYearOpen((prev) => !prev)}
+          style={[styles.stitchYearSelect, yearOpen && styles.stitchYearSelectActive]}
+        >
+          <Text style={styles.stitchYearSelectText}>{year}</Text>
+          <Feather name={yearOpen ? "chevron-up" : "chevron-down"} size={18} color="#94a3b8" />
+        </Pressable>
+        {yearOpen ? (
+          <View style={styles.stitchDropdownMenu}>
+            {yearOptions.map((opt) => (
+              <Pressable
+                key={opt}
+                onPress={() => {
+                  setYear(opt);
+                  setYearOpen(false);
+                }}
+                style={[styles.stitchDropdownItem, year === opt && styles.stitchDropdownItemActive]}
+              >
+                <Text style={[styles.stitchDropdownItemText, year === opt && styles.stitchDropdownItemTextActive]}>
+                  {opt}
+                </Text>
+                {year === opt ? <Feather name="check" size={14} color="#2563eb" /> : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      {/* Month Filter dropdown when available */}
+      {records.length > 0 && monthOptions.length > 1 ? (
+        <View style={[styles.stitchFilterSection, { marginTop: 4 }]}>
+          <Text style={styles.stitchFilterLabel}>MONTH</Text>
+          <Pressable
+            onPress={() => setMonthOpen((prev) => !prev)}
+            style={[styles.stitchYearSelect, monthOpen && styles.stitchYearSelectActive]}
+          >
+            <Text style={styles.stitchYearSelectText}>{selectedMonthLabel}</Text>
+            <Feather name={monthOpen ? "chevron-up" : "chevron-down"} size={18} color="#94a3b8" />
+          </Pressable>
+          {monthOpen ? (
+            <View style={styles.stitchDropdownMenu}>
+              {monthOptions.map((option) => (
+                <Pressable
+                  key={option.key}
+                  onPress={() => {
+                    setSelectedMonth(option.key);
+                    setMonthOpen(false);
+                  }}
+                  style={[styles.stitchDropdownItem, selectedMonth === option.key && styles.stitchDropdownItemActive]}
+                >
+                  <Text style={[styles.stitchDropdownItemText, selectedMonth === option.key && styles.stitchDropdownItemTextActive]}>
+                    {option.label}
+                  </Text>
+                  {selectedMonth === option.key ? <Feather name="check" size={14} color="#2563eb" /> : null}
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -3145,54 +3225,144 @@ function TeacherGpsHistoryPanel({ session }) {
 
       {!loading ? (
         <View>
-          <View style={styles.metricGrid}>
-            <MetricCard label="Working Days" value={summary.working_days || 0} tone="teal" />
-            <MetricCard label="Present" value={summary.present || 0} tone="green" />
-            <MetricCard label="Late" value={summary.late || 0} tone="amber" />
-            <MetricCard label="Half Day" value={summary.half_day || 0} tone="teal" />
-          </View>
-          <View style={styles.metricGrid}>
-            <MetricCard label="Absent" value={summary.absent || 0} tone="red" />
-            <MetricCard label="Leave" value={summary.leave || 0} tone="teal" />
-            <MetricCard label="Checkout Missing" value={summary.checkout_missing || 0} tone="red" />
-            <MetricCard label="Records" value={selectedMonth === "all" ? detail?.count || 0 : filteredRecords.length} tone="teal" />
+          {/* 3. Comprehensive 8-Metric Grid */}
+          <View style={styles.stitchMetricGrid}>
+            <StitchMetricCard
+              label="WORKING DAYS"
+              value={summary.working_days || 0}
+              bg="#f0f9ff"
+              border="#e0f2fe"
+              iconColor="#0284c7"
+              iconName="clock"
+            />
+            <StitchMetricCard
+              label="PRESENT"
+              value={summary.present || 0}
+              bg="#f0fdf4"
+              border="#dcfce7"
+              iconColor="#16a34a"
+              iconName="user-check"
+            />
+            <StitchMetricCard
+              label="LATE"
+              value={summary.late || 0}
+              bg="#fffbeb"
+              border="#fef3c7"
+              iconColor="#f59e0b"
+              iconName="clock"
+            />
+            <StitchMetricCard
+              label="HALF DAY"
+              value={summary.half_day || 0}
+              bg="#f0fdfa"
+              border="#ccfbf1"
+              iconColor="#0d9488"
+              iconName="grid"
+            />
+            <StitchMetricCard
+              label="ABSENT"
+              value={summary.absent || 0}
+              bg="#fef2f2"
+              border="#fee2e2"
+              iconColor="#f43f5e"
+              iconName="user-x"
+            />
+            <StitchMetricCard
+              label="LEAVE"
+              value={summary.leave || 0}
+              bg="#eff6ff"
+              border="#dbeafe"
+              iconColor="#2563eb"
+              iconName="file-text"
+            />
+            <StitchMetricCard
+              label="CHECKOUT MISSING"
+              value={summary.checkout_missing || 0}
+              bg="#fff1f2"
+              border="#ffe4e6"
+              iconColor="#ef4444"
+              iconName="slash"
+            />
+            <StitchMetricCard
+              label="RECORDS"
+              value={selectedMonth === "all" ? detail?.count || 0 : filteredRecords.length}
+              bg="#f5f3ff"
+              border="#ede9fe"
+              iconColor="#7c3aed"
+              iconName="layers"
+            />
           </View>
 
-          <View style={[styles.list, styles.topGap]}>
-            <Text style={styles.sectionTitle}>Monthly Breakdown</Text>
-            {monthlySummary.length ? monthlySummary.map((row) => (
-              <Pressable
-                key={row.key}
-                onPress={() => setSelectedMonth(row.key)}
-                style={[styles.recordRow, selectedMonth === row.key && styles.recordRowActive]}
-              >
-                <View style={styles.rowBody}>
-                  <Text style={styles.rowTitle}>{formatMonthLabel(row.key)}</Text>
-                  <Text style={styles.rowMeta}>
-                    Working {row.working_days || 0} | Present {row.present || 0} | Late {row.late || 0}
-                  </Text>
-                  <Text style={styles.rowSub}>
-                    Half {row.half_day || 0} | Absent {row.absent || 0} | Leave {row.leave || 0}
-                  </Text>
+          {/* 4. Monthly Breakdown */}
+          <View style={styles.stitchSectionWrap}>
+            <Text style={styles.stitchSectionTitle}>Monthly Breakdown</Text>
+            {monthlySummary.length ? (
+              monthlySummary.map((row) => (
+                <Pressable
+                  key={row.key}
+                  onPress={() => setSelectedMonth(row.key)}
+                  style={[
+                    styles.stitchRecordRow,
+                    selectedMonth === row.key && styles.stitchRecordRowActive,
+                  ]}
+                >
+                  <View style={styles.stitchRowBody}>
+                    <Text style={styles.stitchRowTitle}>{formatMonthLabel(row.key)}</Text>
+                    <Text style={styles.stitchRowMeta}>
+                      Working {row.working_days || 0} | Present {row.present || 0} | Late {row.late || 0}
+                    </Text>
+                    <Text style={styles.stitchRowSub}>
+                      Half {row.half_day || 0} | Absent {row.absent || 0} | Leave {row.leave || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.stitchMonthBadge}>
+                    <Text style={styles.stitchMonthBadgeText}>{row.working_days || 0}</Text>
+                    <Text style={styles.stitchMonthBadgeSub}>Days</Text>
+                  </View>
+                </Pressable>
+              ))
+            ) : (
+              <View style={styles.stitchEmptyCard}>
+                <View style={styles.stitchEmptyIconCircle}>
+                  <Feather name="calendar" size={26} color="#94a3b8" />
                 </View>
-                <Text style={styles.monthBreakdownValue}>{row.working_days || 0}</Text>
-              </Pressable>
-            )) : <EmptyState title="No history" text="No attendance history records found for this academic session." />}
-          </View>
-
-          <View style={[styles.list, styles.topGap]}>
-            <Text style={styles.sectionTitle}>Year Summary</Text>
-            {yearlySummary.length ? yearlySummary.map((row) => (
-              <View key={row.key} style={styles.recordRow}>
-                <View style={styles.rowBody}>
-                  <Text style={styles.rowTitle}>Year {row.key}</Text>
-                  <Text style={styles.rowMeta}>
-                    Working {row.working_days || 0} | Present {row.present || 0} | Late {row.late || 0}
-                  </Text>
-                </View>
-                <Text style={styles.rowSub}>{row.total_records || 0} records</Text>
+                <Text style={styles.stitchEmptyTitle}>No history</Text>
+                <Text style={styles.stitchEmptyDesc}>
+                  No attendance history records found for this academic session.
+                </Text>
               </View>
-            )) : <EmptyState title="No yearly summary" text="Attendance summary is currently not available for this year." />}
+            )}
+          </View>
+
+          {/* 5. Year Summary */}
+          <View style={styles.stitchSectionWrap}>
+            <Text style={styles.stitchSectionTitle}>Year Summary</Text>
+            {yearlySummary.length ? (
+              yearlySummary.map((row) => (
+                <View key={row.key} style={styles.stitchRecordRow}>
+                  <View style={styles.stitchRowBody}>
+                    <Text style={styles.stitchRowTitle}>Year {row.key}</Text>
+                    <Text style={styles.stitchRowMeta}>
+                      Working {row.working_days || 0} | Present {row.present || 0} | Late {row.late || 0}
+                    </Text>
+                  </View>
+                  <View style={styles.stitchMonthBadge}>
+                    <Text style={styles.stitchMonthBadgeText}>{row.total_records || 0}</Text>
+                    <Text style={styles.stitchMonthBadgeSub}>Records</Text>
+                  </View>
+                </View>
+              ))
+            ) : (
+              <View style={styles.stitchEmptyCard}>
+                <View style={styles.stitchEmptyIconCircle}>
+                  <Feather name="layers" size={26} color="#94a3b8" />
+                </View>
+                <Text style={styles.stitchEmptyTitle}>No yearly summary</Text>
+                <Text style={styles.stitchEmptyDesc}>
+                  Attendance summary is currently not available for this year.
+                </Text>
+              </View>
+            )}
           </View>
         </View>
       ) : null}
@@ -5270,9 +5440,12 @@ function Notice({ tone, text }) {
   );
 }
 
-function EmptyState({ title, text }) {
+function EmptyState({ title, text, icon = "calendar" }) {
   return (
     <View style={styles.emptyState}>
+      <View style={styles.emptyStateIconCircle}>
+        <Feather name={icon} size={26} color="#94a3b8" />
+      </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyText}>{text}</Text>
     </View>
@@ -7921,12 +8094,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#ffffff",
     borderColor: "#e2e8f0",
-    borderRadius: 999,
+    borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
     gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
   },
   sectionTabButtonActive: {
     backgroundColor: "#2563eb",
@@ -11135,5 +11313,433 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: "900",
   },
+  emptyStateIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#f1f5f9",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  stitchTeacherHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+  },
+  stitchTeacherHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+    minWidth: 0,
+  },
+  goldenStarBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: "#fef3c7",
+    borderWidth: 1,
+    borderColor: "#fde68a",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#f59e0b",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
+    flexShrink: 0,
+  },
+  stitchTeacherInfoCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  stitchHeaderSchool: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    color: "#94a3b8",
+    textTransform: "uppercase",
+  },
+  stitchTeacherName: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0f172a",
+    letterSpacing: -0.2,
+    marginTop: 1,
+  },
+  facultyPortalBadgePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#dbeafe",
+    alignSelf: "flex-start",
+    marginTop: 3,
+  },
+  facultyPortalBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "800",
+    color: "#2563eb",
+    letterSpacing: 0.5,
+  },
+  stitchLogoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: "#fff1f2",
+    borderWidth: 1,
+    borderColor: "#ffe4e6",
+    shadowColor: "#f43f5e",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  stitchLogoutText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#e11d48",
+  },
+  stitchNoticeBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#dbeafe",
+    marginBottom: 14,
+  },
+  stitchNoticeIconWrap: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#dbeafe",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  stitchNoticeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#1e3a8a",
+    flex: 1,
+  },
+  stitchHistoryContainer: {
+    paddingBottom: 24,
+  },
+  stitchHeroBanner: {
+    backgroundColor: "#2563eb",
+    borderRadius: 24,
+    padding: 20,
+    overflow: "hidden",
+    position: "relative",
+    marginBottom: 16,
+    shadowColor: "#2563eb",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  stitchHeroCircle: {
+    position: "absolute",
+    right: -24,
+    bottom: -24,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+  },
+  stitchHeroWatermark: {
+    position: "absolute",
+    right: 10,
+    top: 10,
+    opacity: 0.15,
+  },
+  stitchHeroContent: {
+    position: "relative",
+    zIndex: 1,
+  },
+  stitchHeroEyebrow: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    color: "#fde68a",
+    textTransform: "uppercase",
+    marginBottom: 6,
+  },
+  stitchHeroTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#ffffff",
+    lineHeight: 26,
+    maxWidth: "85%",
+  },
+  stitchHeroMonthPill: {
+    alignSelf: "flex-start",
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.25)",
+  },
+  stitchHeroMonthPillText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#ffffff",
+  },
+  stitchFilterSection: {
+    marginBottom: 14,
+  },
+  stitchFilterLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    color: "#64748b",
+    textTransform: "uppercase",
+    marginBottom: 6,
+    paddingHorizontal: 2,
+  },
+  stitchYearSelect: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  stitchYearSelectActive: {
+    borderColor: "#2563eb",
+  },
+  stitchYearSelectText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1e293b",
+  },
+  stitchDropdownMenu: {
+    marginTop: 6,
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    overflow: "hidden",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
+  },
+  stitchDropdownItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f1f5f9",
+  },
+  stitchDropdownItemActive: {
+    backgroundColor: "#eff6ff",
+  },
+  stitchDropdownItemText: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: "#334155",
+  },
+  stitchDropdownItemTextActive: {
+    color: "#2563eb",
+    fontWeight: "700",
+  },
+  stitchMetricGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 10,
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  stitchMetricCard: {
+    width: "48.2%",
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  stitchMetricIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 2,
+    elevation: 1,
+    flexShrink: 0,
+  },
+  stitchMetricTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  stitchMetricLabel: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+    color: "#64748b",
+    textTransform: "uppercase",
+  },
+  stitchMetricValue: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#0f172a",
+    lineHeight: 24,
+    marginTop: 2,
+  },
+  stitchSectionWrap: {
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  stitchSectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#0f172a",
+    marginBottom: 12,
+    paddingHorizontal: 2,
+  },
+  stitchRecordRow: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  stitchRecordRowActive: {
+    borderColor: "#2563eb",
+    backgroundColor: "#eff6ff",
+  },
+  stitchRowBody: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 12,
+  },
+  stitchRowTitle: {
+    fontSize: 14.5,
+    fontWeight: "800",
+    color: "#0f172a",
+    marginBottom: 3,
+  },
+  stitchRowMeta: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#475569",
+    marginBottom: 2,
+  },
+  stitchRowSub: {
+    fontSize: 11,
+    color: "#64748b",
+  },
+  stitchMonthBadge: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#eff6ff",
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    minWidth: 50,
+  },
+  stitchMonthBadgeText: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: "#2563eb",
+  },
+  stitchMonthBadgeSub: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#3b82f6",
+    textTransform: "uppercase",
+  },
+  stitchEmptyCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    borderWidth: 1,
+    borderColor: "#f1f5f9",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  stitchEmptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#f1f5f9",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  stitchEmptyTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#1e293b",
+  },
+  stitchEmptyDesc: {
+    fontSize: 12,
+    color: "#94a3b8",
+    textAlign: "center",
+    maxWidth: 240,
+    marginTop: 4,
+    lineHeight: 18,
+    fontWeight: "500",
+  },
+
 });
 
